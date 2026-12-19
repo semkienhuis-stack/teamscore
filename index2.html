@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teamscore</title>
+<meta name="claude:search" content="Een teamapp voor een amateurvoetbalteam in de stijl van Sofascore. De trainer voert per wedstrijd uitslag, goals, assists, kaarten, speelminuten en een cijfer per speler in. Spelers zien hun seizoensgemiddelde, een grafiek van hun cijfers en ranglijsten van topscorers en beste spelers.">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tukkers 5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--card:light-dark(#f4f4f4,#161616);--line:light-dark(#e2e2e2,#2a2a2a);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#666666,#9a9a9a);--pitch:#111111;--btn:light-dark(#111111,#f2f2f2);--btnInk:light-dark(#ffffff,#111111);--acc:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}header :focus-visible{outline-color:#fff}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pitch);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 0;position:relative}
+header::after{content:"";display:block;height:10px;background:repeating-linear-gradient(90deg,#111 0 22px,#fff 22px 44px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crest{width:56px;height:56px;flex:none}.crest img{width:100%;height:100%;display:block;object-fit:contain}
+.top h1{font-size:34px}
+.top p{margin:0;color:#bdbdbd;font-size:14px}
+.mode{margin-inline-start:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:99px;padding:8px 14px;min-height:44px;font-weight:600}
+.mode i{width:34px;height:20px;border-radius:99px;background:rgba(255,255,255,.3);position:relative;transition:.2s}
+.mode i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.mode[aria-pressed=true] i{background:#fff}.mode[aria-pressed=true] i::after{left:16px;background:#111}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav button{background:none;border:0;color:#bdbdbd;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent;flex:none}
+nav button[aria-current=page]{color:#fff;border-color:#fff}
+.demo{font-size:13px;color:var(--mute);margin:12px 0 0}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="crest"><img src="logo.png" alt="Logo De Tukkers"></div>
+      <div><h1 id="tname">Jouw team</h1><p id="season">Seizoen 2026/27</p></div>
+      <button class="mode" id="mode" aria-pressed="false"><i></i><span id="modeTxt">Trainer</span></button>
+    </div>
+    <nav id="nav">
+      <button data-v="matches">Wedstrijden</button>
+      <button data-v="players">Spelers</button>
+      <button data-v="ranks">Ranglijsten</button>
+      <button data-v="manage">Beheer</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.list{display:grid;gap:8px}
+.m{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:64px}
+.m .d{font-size:13px;color:var(--mute);line-height:1.2}.m .d b{display:block;font-size:17px;color:var(--ink)}
+.m .o{font-weight:600}.m .o small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.sc{font:700 22px "Barlow Condensed",sans-serif;padding:4px 10px;border-radius:8px;color:#fff;min-width:64px;text-align:center}
+.W{background:#13a34a}.L{background:#d93025}.D{background:#8a949c}.U{background:transparent;color:var(--mute);border:1px dashed var(--line);font-size:16px}
+.sec{font-size:22px;margin:22px 0 10px}
+.sec:first-child{margin-top:0}
+.rt{display:inline-grid;place-items:center;min-width:40px;height:26px;padding:0 6px;border-radius:6px;color:#fff;font:700 15px Barlow,sans-serif}
+.p{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;min-height:56px}
+.nr{font:700 18px "Barlow Condensed",sans-serif;color:var(--mute);text-align:center}
+.p small{display:block;color:var(--mute);font-size:13px}
+.back{background:none;border:0;color:var(--ink);font-weight:700;padding:8px 0;min-height:44px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-bottom:16px}
+.big{width:96px;height:96px;border-radius:18px;display:grid;place-items:center;color:#fff;font:800 42px "Barlow Condensed",sans-serif}
+.hero h2{font-size:40px}.hero p{margin:4px 0 0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:16px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.st b{display:block;font:800 30px "Barlow Condensed",sans-serif;line-height:1}
+.st span{font-size:13px;color:var(--mute)}
+svg.ch{width:100%;height:200px;display:block}
+.form{display:flex;gap:6px;flex-wrap:wrap}
+.score{display:flex;align-items:center;justify-content:center;gap:18px;background:#111 repeating-linear-gradient(90deg,transparent 0 40px,rgba(255,255,255,.06) 40px 80px);border:1px solid var(--line);color:#fff;border-radius:16px;padding:22px 14px;margin-bottom:16px;text-align:center}
+.score .t{flex:1;font-weight:700;font-size:18px}
+.score .n{font:800 48px "Barlow Condensed",sans-serif;white-space:nowrap}
+.score input{width:64px;text-align:center;font:800 36px "Barlow Condensed",sans-serif;border-radius:10px;border:0;padding:4px;color:#0f1a15}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mute);font-weight:600;text-align:start;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ed input[type=number]{width:62px;padding:8px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.ed input[type=checkbox],.ed input[type=radio]{width:22px;height:22px;accent-color:var(--btn)}
+.ed td{white-space:nowrap}.ed td:first-child{white-space:normal;font-weight:600}
+.btn{background:var(--btn);color:var(--btnInk);border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:700}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:#d93025}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mute);flex:1 1 150px}
+.fld input,.fld select,textarea{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+textarea{min-height:110px}
+.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.rk ol{margin:0;padding:0;list-style:none}
+.rk li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.rk li:last-child{border:0}
+.rk li span:first-child{color:var(--mute);font-weight:700}
+.rk h3{font-size:20px;margin-bottom:4px}
+.pill{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--btn);color:var(--btnInk);margin-inline-start:6px}
+.yc,.rc{display:inline-block;width:10px;height:14px;border-radius:2px;background:#f5c400;vertical-align:-2px}.rc{background:#d93025}
+.note{color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:600px){.hero h2{font-size:32px}.big{width:78px;height:78px;font-size:34px}.score .n{font-size:40px}}
+</style>
+<main class="wrap">
+  <p class="demo" id="demo">Laden…</p>
+  <div id="app"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+dialog{border:0;border-radius:16px;padding:20px;width:min(380px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{font-size:28px;margin-bottom:6px}
+dialog .fld{margin-top:10px}
+.err{color:#d93025;font-size:14px;min-height:20px;margin:8px 0 0}
+</style>
+<style>
+.pitch{position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:68/96;background:repeating-linear-gradient(0deg,#2e7d46 0 12.5%,#2a7440 12.5% 25%);border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.pl{position:absolute;inset:4%;border:2px solid rgba(255,255,255,.6);border-radius:4px;pointer-events:none}
+.pl i{position:absolute;border:2px solid rgba(255,255,255,.6)}
+.pl .half{left:0;right:0;top:50%;border-width:2px 0 0}
+.pl .circ{left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+.pl .box{left:22%;right:22%;height:15%}.pl .b1{top:-2px;border-top:0}.pl .b2{bottom:-2px;border-bottom:0}
+.slot{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;background:none;border:0;padding:0;color:#fff;width:76px;touch-action:none}
+.slot .dot{position:relative;width:44px;height:44px;border-radius:50%;background:#111;border:3px solid #fff;display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.slot.fit .dot{border-color:#f5c400;box-shadow:0 0 0 2px rgba(245,196,0,.35),0 2px 6px rgba(0,0,0,.35)}
+.slot.off .dot{border-color:#e5483b;border-style:dashed}
+.slot.empty .dot{background:rgba(255,255,255,.18);border:2px dashed rgba(255,255,255,.8);font-size:22px}
+.slot.sel .dot,.bc.sel{outline:3px solid #fff;outline-offset:2px}
+.slot .nm{font-size:12px;font-weight:700;line-height:1.1;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:4px;max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .lb{font-size:10px;opacity:.85;font-weight:600}
+.slot .rb{position:absolute;right:-16px;top:-8px;font:700 11px Barlow,sans-serif;font-style:normal;color:#fff;padding:1px 4px;border-radius:4px}
+.slot .star{position:absolute;left:-10px;top:-8px;font-style:normal;color:#f5c400;font-size:16px;text-shadow:0 1px 2px #000}
+.lgd{text-align:center}.ring{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid #f5c400;vertical-align:-2px;margin-inline-start:6px}.ring.offc{border-color:#e5483b;border-style:dashed}
+.sub{font-size:18px;margin:14px 0 8px}.fm{font:600 16px Barlow,sans-serif;color:var(--mute)}
+.bench{display:flex;flex-wrap:wrap;gap:6px}
+.bc{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;min-height:40px;touch-action:none}
+.bc small{color:var(--mute)}
+.dragging{position:fixed!important;left:0!important;top:0!important;z-index:99;pointer-events:none;opacity:.95}
+.pk{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;min-height:52px}
+.pk b{font:800 18px "Barlow Condensed",sans-serif;text-align:center}.pk small{display:block;color:var(--mute);font-size:13px}
+.pk.good b{color:#b38f00}
+.zone{margin-top:10px;padding:4px 12px 12px;border:2px dashed var(--line);border-radius:14px}
+.zone.rest{border-style:solid}.zone .sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.here{margin-inline-start:auto;background:var(--btn);color:var(--btnInk);border:0;border-radius:99px;padding:6px 14px;min-height:36px;font:700 14px Barlow,sans-serif}
+.pk.act b{color:var(--mute)}
+#pick{max-height:80vh}#pickL{max-height:58vh;overflow:auto}
+</style>
+<dialog id="pick"><h2 id="pickT">Kies speler</h2><div id="pickL"></div><div class="row"><button class="btn ghost" id="pickX" type="button">Annuleren</button></div></dialog>
+<dialog id="login">
+  <form id="loginForm" method="dialog">
+    <h2>Inloggen trainer</h2>
+    <p class="note" style="margin:0">Alleen de trainer kan uitslagen en cijfers invullen. De rest van het team kan alles bekijken zonder in te loggen.</p>
+    <label class="fld">E-mail<input id="le" type="email" autocomplete="username" required></label>
+    <label class="fld">Wachtwoord<input id="lp" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lerr"></p>
+    <div class="row"><button class="btn" id="lgo" type="submit">Inloggen</button><button class="btn ghost" type="button" id="lcancel">Annuleren</button></div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const POS=['Keeper','Verdediger','Middenvelder','Aanvaller'];
+const cfg=window.TEAMSCORE_CONFIG||{};
+let sb=null;
+try{if(!/JOUW-PROJECT/.test(cfg.supabaseUrl))sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey)}catch(e){console.error(e)}
+
+let S={team:'Teamscore',season:'',players:[],matches:[]};
+let view=(location.hash.slice(1).replace('-',':'))||'matches';
+let isTrainer=false,editMode=false,busy=false;
+
+/* ---------- data ---------- */
+function chk(r){if(r.error)throw r.error;return r.data}
+async function loadAll(){
+  const [s,p,m,st]=await Promise.all([
+    sb.from('settings').select('*').eq('id',1).maybeSingle(),
+    sb.from('players').select('*').order('nr'),
+    sb.from('matches').select('*'),
+    sb.from('stats').select('*')]);
+  const set=chk(s)||{};
+  S.team=set.team||'RKSV De Tukkers 5';S.season=set.season||'';
+  S.players=chk(p);
+  S.matches=chk(m).map(x=>({...x,stats:{}}));
+  const byId=Object.fromEntries(S.matches.map(x=>[x.id,x]));
+  chk(st).forEach(r=>{const mm=byId[r.match_id];if(mm)mm.stats[r.player_id]={min:r.min,g:r.g,a:r.a,r:r.r==null?null:+r.r,yc:r.yc,rc:r.rc}});
+}
+async function checkTrainer(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){isTrainer=false;editMode=false;return}
+  const r=await sb.rpc('is_trainer');isTrainer=!r.error&&r.data===true;
+  if(!isTrainer)editMode=false;
+}
+async function run(fn,ok){
+  if(busy)return;busy=true;document.body.style.cursor='progress';
+  try{await fn();if(ok)toast(ok)}
+  catch(e){console.error(e);toast('Opslaan mislukt: '+(e.message||'onbekende fout'))}
+  finally{busy=false;document.body.style.cursor=''}
+}
+
+/* ---------- helpers ---------- */
+const col=r=>r==null?'#8a949c':r<6?'#d93025':r<6.5?'#ef7d00':r<7?'#d6b400':r<8?'#13a34a':r<9?'#0a8f6a':'#1a73e8';
+const rt=r=>`<span class="rt" style="background:${col(r)}">${r==null?'–':r.toFixed(1)}</span>`;
+const fd=d=>{const x=new Date(d+'T12:00');return{day:x.getDate(),mon:x.toLocaleDateString('nl-NL',{month:'short'}),long:x.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}};
+const res=m=>m.gf==null?'U':m.gf>m.ga?'W':m.gf<m.ga?'L':'D';
+const played=m=>m.gf!=null;
+const P=id=>S.players.find(p=>p.id==id);
+const byDate=()=>[...S.matches].sort((a,b)=>a.date.localeCompare(b.date));
+const trainer=()=>isTrainer&&editMode;
+
+function pStats(pid){
+  const ms=byDate().filter(m=>played(m)&&m.stats[pid]);
+  const rs=ms.filter(m=>m.stats[pid].r!=null);
+  const sum=k=>ms.reduce((t,m)=>t+(+m.stats[pid][k]||0),0);
+  const p=P(pid);
+  return{ms,rs,apps:ms.length,g:sum('g'),a:sum('a'),min:sum('min'),yc:sum('yc'),rc:sum('rc'),
+    avg:rs.length?Math.round(rs.reduce((t,m)=>t+m.stats[pid].r,0)/rs.length*100)/100:null,
+    motm:ms.filter(m=>m.motm==pid).length,cs:p&&p.pos==0?ms.filter(m=>m.ga==0).length:null}
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+
+/* ---------- views ---------- */
+function header(){
+  $('tname').textContent=S.team;$('season').textContent=S.season;
+  document.title=S.team+' · Teamscore';
+  $('mode').setAttribute('aria-pressed',trainer());
+  $('modeTxt').textContent=isTrainer?'Invullen':'Trainer';
+  const base=view.split(':')[0];
+  document.querySelectorAll('nav button').forEach(b=>{
+    b.hidden=b.dataset.v=='manage'&&!trainer();
+    b.removeAttribute('aria-current');
+    if(b.dataset.v==base||(base=='match'&&b.dataset.v=='matches')||(base=='player'&&b.dataset.v=='players'))b.setAttribute('aria-current','page')});
+}
+
+function vMatches(){
+  const all=byDate(),done=all.filter(played).reverse(),next=all.filter(m=>!played(m));
+  const w=done.filter(m=>res(m)=='W').length,d=done.filter(m=>res(m)=='D').length,l=done.filter(m=>res(m)=='L').length;
+  const gf=done.reduce((t,m)=>t+m.gf,0),ga=done.reduce((t,m)=>t+m.ga,0);
+  const row=m=>{const f=fd(m.date);return`<button class="m" data-m="${m.id}"><span class="d"><b>${f.day}</b>${esc(f.mon)}</span><span class="o">${esc(m.opp)}<small>${m.home?'Thuis':'Uit'}${m.motm&&P(m.motm)?' · Man of the match: '+esc(P(m.motm).name):''}</small></span><span class="sc ${res(m)}">${played(m)?(m.home?m.gf+' - '+m.ga:m.ga+' - '+m.gf):'—'}</span></button>`};
+  if(!all.length)return`<p class="note">Er staan nog geen wedstrijden in. ${trainer()?'Voeg ze toe bij Beheer.':'De trainer kan ze toevoegen.'}</p>`;
+  return`<div class="stats"><div class="st"><b>${done.length}</b><span>Gespeeld</span></div><div class="st"><b>${w}-${d}-${l}</b><span>W-G-V</span></div><div class="st"><b>${gf}:${ga}</b><span>Doelsaldo</span></div><div class="st"><b>${w*3+d}</b><span>Punten</span></div></div>
+  ${next.length?`<h2 class="sec">Komende wedstrijden</h2><div class="list">${next.slice(0,3).map(row).join('')}</div>`:''}
+  <h2 class="sec">Uitslagen</h2><div class="list">${done.map(row).join('')||'<p class="note">Nog geen gespeelde wedstrijden.</p>'}</div>
+  ${next.length>3?`<h2 class="sec">Later</h2><div class="list">${next.slice(3).map(row).join('')}</div>`:''}`;
+}
+
+function vMatch(id){
+  const m=S.matches.find(x=>x.id==id);if(!m)return vMatches();
+  const f=fd(m.date),us=esc(S.team),them=esc(m.opp);
+  const L=m.home?[us,them]:[them,us];
+  if(trainer())return vMatchEdit(m,L);
+  const ps=Object.entries(m.stats).map(([pid,s])=>({p:P(pid),s})).filter(x=>x.p).sort((a,b)=>a.p.pos-b.p.pos||(b.s.r??0)-(a.s.r??0));
+  const sc=played(m)?(m.home?m.gf+' - '+m.ga:m.ga+' - '+m.gf):'vs';
+  return`<button class="back" data-v="matches">← Wedstrijden</button>
+  <div class="score"><span class="t">${L[0]}</span><span class="n">${sc}</span><span class="t">${L[1]}</span></div>
+  <p class="note">${esc(f.long)} · ${m.home?'Thuiswedstrijd':'Uitwedstrijd'}</p>
+  ${(()=>{const sl=cleanLineup(m);if(!sl.some(Boolean))return'';const on=new Set(sl),bn=cleanBench(m,sl),sub=[...bn,...Object.keys(m.stats).filter(pid=>!on.has(pid)&&P(pid)&&!bn.includes(pid))];return`<h2 class="sec">Opstelling <small class="fm">${esc(m.formation||'4-4-2')}</small></h2>${pitchHTML(m.formation,sl,m,false)}${sub.length?`<h3 class="sub">Bank</h3><div class="bench">${sub.map(pid=>{const p=P(pid),st=m.stats[pid];return`<button class="bc" data-p="${pid}"><b>${esc(p.nr)}</b> ${esc(shortName(p))} ${st?(st.r!=null?rt(st.r):'<small>ingevallen</small>'):'<small>niet ingevallen</small>'}</button>`}).join('')}</div>`:''}`})()}
+  ${ps.length?`<h2 class="sec">Spelers</h2>${ps.map(({p,s})=>`<button class="p" data-p="${p.id}"><span class="nr">${esc(p.nr)}</span><span>${esc(p.name)}${m.motm==p.id?'<span class="pill">MOTM</span>':''}<small>${POS[p.pos]} · ${s.min||0}'${s.g?' · '+s.g+' goal'+(s.g>1?'s':''):''}${s.a?' · '+s.a+' assist'+(s.a>1?'s':''):''} ${s.yc?'<span class="yc"></span>':''}${s.rc?' <span class="rc"></span>':''}</small></span>${rt(s.r)}</button>`).join('')}`:`<p class="note">${played(m)?'Nog geen spelersstatistieken.':'Deze wedstrijd is nog niet gespeeld.'}</p>`}`;
+}
+
+function vMatchEdit(m,L){
+  const ps=[...S.players].sort((a,b)=>a.pos-b.pos||a.nr-b.nr);
+  const inp=(k,v,mx,st,lab)=>`<input type="number" inputmode="decimal" data-k="${k}" min="0" max="${mx}" step="${st||1}" value="${v??''}" aria-label="${lab}">`;
+  return`<button class="back" data-v="matches">← Wedstrijden</button>
+  <div class="score"><span class="t">${L[0]}</span><span class="n"><input id="s1" type="number" min="0" inputmode="numeric" value="${m.home?m.gf??'':m.ga??''}" aria-label="Doelpunten thuisploeg"> - <input id="s2" type="number" min="0" inputmode="numeric" value="${m.home?m.ga??'':m.gf??''}" aria-label="Doelpunten uitploeg"></span><span class="t">${L[1]}</span></div>
+  <div class="row" style="margin:0 0 12px"><label class="fld">Datum<input id="md" type="date" value="${esc(m.date)}"></label><label class="fld">Tegenstander<input id="mo" value="${esc(m.opp)}"></label><label class="fld">Thuis/uit<select id="mh"><option value="1"${m.home?' selected':''}>Thuis</option><option value="0"${m.home?'':' selected'}>Uit</option></select></label></div>
+  ${ps.length?luEditor(m):''}
+  ${ps.length?`<h2 class="sec">Statistieken</h2><p class="note">Vink aan wie gespeeld heeft en geef een cijfer (1–10, bijvoorbeeld 7.2). MOTM = man van de wedstrijd.</p>
+  <div class="scroll"><table class="ed"><thead><tr><th>Speler</th><th>Speelde</th><th>Min</th><th>Goals</th><th>Assists</th><th>Cijfer</th><th>Geel</th><th>Rood</th><th>MOTM</th></tr></thead><tbody>
+  ${ps.map(p=>{const s=m.stats[p.id];return`<tr data-pid="${p.id}"><td>${esc(p.nr)}. ${esc(p.name)}</td><td><input type="checkbox" data-k="on"${s?' checked':''} aria-label="Speelde"></td><td>${inp('min',s?.min,120,1,'Minuten')}</td><td>${inp('g',s?.g||'',20,1,'Goals')}</td><td>${inp('a',s?.a||'',20,1,'Assists')}</td><td>${inp('r',s?.r,10,.1,'Cijfer')}</td><td>${inp('yc',s?.yc||'',2,1,'Gele kaarten')}</td><td>${inp('rc',s?.rc||'',1,1,'Rode kaart')}</td><td><input type="radio" name="motm" value="${p.id}"${m.motm==p.id?' checked':''} aria-label="Man van de wedstrijd"></td></tr>`}).join('')}
+  </tbody></table></div>`:'<p class="note">Voeg eerst spelers toe bij Beheer.</p>'}
+  <div class="row"><button class="btn" id="saveM" data-id="${m.id}">Opslaan</button><button class="btn ghost" id="clearM" data-id="${m.id}">Uitslag wissen</button><button class="btn red" id="delM" data-id="${m.id}">Wedstrijd verwijderen</button></div>`;
+}
+
+async function saveMatch(id){
+  const m=S.matches.find(x=>x.id==id);
+  const a=$('s1').value,b=$('s2').value,home=$('mh').value=='1';
+  const upd={date:$('md').value||m.date,opp:$('mo').value.trim()||m.opp,home,gf:m.gf,ga:m.ga};
+  if(a!==''&&b!==''){upd.gf=+(home?a:b);upd.ga=+(home?b:a)}
+  const st={};
+  document.querySelectorAll('.ed tbody tr').forEach(tr=>{
+    const q=k=>tr.querySelector(`[data-k="${k}"]`);
+    const any=['g','a','r'].some(k=>q(k).value!=='');
+    if(!q('on').checked&&!any)return;
+    const n=k=>q(k).value===''?0:Math.max(0,Math.round(+q(k).value));
+    const r=q('r').value===''?null:Math.max(1,Math.min(10,Math.round(+q('r').value*10)/10));
+    st[tr.dataset.pid]={min:q('min').value===''?90:n('min'),g:n('g'),a:n('a'),r,yc:n('yc'),rc:n('rc')}});
+  const mo=document.querySelector('input[name=motm]:checked');upd.motm=mo&&st[mo.value]?mo.value:null;
+  if(LU){upd.formation=LU.formation;upd.lineup=LU.slots;upd.bench=LU.bench}
+  chk(await sb.from('matches').update(upd).eq('id',id));
+  chk(await sb.from('stats').delete().eq('match_id',id));
+  const rows=Object.entries(st).map(([pid,s])=>({match_id:id,player_id:pid,...s}));
+  if(rows.length)chk(await sb.from('stats').insert(rows));
+  Object.assign(m,upd,{stats:st});
+}
+
+function vPlayers(){
+  if(!S.players.length)return`<p class="note">Er staan nog geen spelers in. ${trainer()?'Voeg ze toe bij Beheer.':'De trainer kan ze toevoegen.'}</p>`;
+  const ps=S.players.map(p=>({p,s:pStats(p.id)}));
+  return POS.map((n,i)=>{const g=ps.filter(x=>x.p.pos==i).sort((a,b)=>(b.s.avg??0)-(a.s.avg??0));return g.length?`<h2 class="sec">${n}s</h2>${g.map(({p,s})=>`<button class="p" data-p="${p.id}"><span class="nr">${esc(p.nr)}</span><span>${esc(p.name)}<small>${s.apps} wedstr. · ${s.g} goals · ${s.a} assists</small></span>${rt(s.avg)}</button>`).join('')}`:''}).join('');
+}
+
+function vPlayer(id){
+  const p=P(id);if(!p)return vPlayers();const s=pStats(id);
+  const last=s.rs.slice(-5);
+  return`<button class="back" data-v="players">← Spelers</button>
+  <div class="hero"><div class="big" style="background:${col(s.avg)}">${s.avg==null?'–':s.avg.toFixed(2)}</div><div><h2>${esc(p.name)}</h2><p>#${esc(p.nr)} · ${POS[p.pos]} · gemiddeld cijfer dit seizoen</p></div></div>
+  <div class="stats"><div class="st"><b>${s.apps}</b><span>Wedstrijden</span></div><div class="st"><b>${s.min}'</b><span>Speelminuten</span></div><div class="st"><b>${s.g}</b><span>Goals</span></div><div class="st"><b>${s.a}</b><span>Assists</span></div>${s.cs!=null?`<div class="st"><b>${s.cs}</b><span>Clean sheets</span></div>`:''}<div class="st"><b>${s.motm}</b><span>Man of the match</span></div><div class="st"><b>${s.yc}/${s.rc}</b><span>Geel / rood</span></div></div>
+  <div class="card"><h3 style="font-size:20px">Cijfers per wedstrijd</h3><svg class="ch" id="chart" role="img" aria-label="Grafiek van cijfers per wedstrijd"></svg></div>
+  ${last.length?`<h2 class="sec">Vorm (laatste 5)</h2><div class="form">${last.map(m=>rt(m.stats[id].r)).join('')}</div>`:''}
+  <h2 class="sec">Wedstrijden</h2>${[...s.ms].reverse().map(m=>{const x=m.stats[id],f=fd(m.date);return`<button class="p" data-m="${m.id}"><span class="nr" style="font-size:14px">${f.day} ${esc(f.mon)}</span><span>${m.home?'':'@ '}${esc(m.opp)} <span class="sc ${res(m)}" style="font-size:14px;padding:1px 6px;min-width:0">${m.gf}-${m.ga}</span>${m.motm==id?'<span class="pill">MOTM</span>':''}<small>${x.min}'${x.g?' · '+x.g+' goal'+(x.g>1?'s':''):''}${x.a?' · '+x.a+' assist'+(x.a>1?'s':''):''}</small></span>${rt(x.r)}</button>`}).join('')||'<p class="note">Nog geen wedstrijden gespeeld.</p>'}`;
+}
+
+function drawChart(id){
+  const svg=$('chart');if(!svg)return;const s=pStats(id),pts=s.rs;
+  const W=svg.clientWidth||600,H=200,pl=28,pr=12,pt=12,pb=26;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6">Nog geen cijfers</text>`;return}
+  const lo=4,hi=10,x=i=>pts.length==1?W/2:pl+i*(W-pl-pr)/(pts.length-1),y=r=>pt+(hi-Math.max(lo,r))*(H-pt-pb)/(hi-lo);
+  let g='';[5,6,7,8,9].forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".55">${v}</text>`);
+  if(s.avg!=null)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(s.avg)}" y2="${y(s.avg)}" stroke="${col(s.avg)}" stroke-dasharray="4 4" opacity=".8"/>`;
+  g+=`<polyline fill="none" stroke="currentColor" stroke-width="2" opacity=".5" points="${pts.map((m,i)=>x(i)+','+y(m.stats[id].r)).join(' ')}"/>`;
+  const step=Math.max(1,Math.ceil(pts.length/(W/70)));
+  pts.forEach((m,i)=>{const r=m.stats[id].r,f=fd(m.date);g+=`<circle cx="${x(i)}" cy="${y(r)}" r="6" fill="${col(r)}"><title>${esc(m.opp)}: ${r.toFixed(1)}</title></circle>`;if(i%step==0)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".55">${f.day} ${esc(f.mon)}</text>`});
+  svg.innerHTML=g;
+}
+
+function vRanks(){
+  const ps=S.players.map(p=>({p,s:pStats(p.id)}));
+  const box=(t,arr,val)=>`<div class="card"><h3>${t}</h3><ol>${arr.slice(0,8).map((x,i)=>`<li><span>${i+1}</span><span>${esc(x.p.name)}</span><span>${val(x)}</span></li>`).join('')||'<li><span></span><span class="note">Nog niets</span><span></span></li>'}</ol></div>`;
+  const minApps=Math.min(3,Math.max(1,...ps.map(x=>x.s.rs.length)));
+  return`<div class="rk">
+  ${box('Beste gemiddelde',ps.filter(x=>x.s.avg!=null&&x.s.rs.length>=minApps).sort((a,b)=>b.s.avg-a.s.avg),x=>rt(x.s.avg))}
+  ${box('Topscorers',ps.filter(x=>x.s.g).sort((a,b)=>b.s.g-a.s.g||a.s.apps-b.s.apps),x=>`<b>${x.s.g}</b>`)}
+  ${box('Assists',ps.filter(x=>x.s.a).sort((a,b)=>b.s.a-a.s.a),x=>`<b>${x.s.a}</b>`)}
+  ${box('Goals + assists',ps.filter(x=>x.s.g+x.s.a).sort((a,b)=>(b.s.g+b.s.a)-(a.s.g+a.s.a)),x=>`<b>${x.s.g+x.s.a}</b>`)}
+  ${box('Man of the match',ps.filter(x=>x.s.motm).sort((a,b)=>b.s.motm-a.s.motm),x=>`<b>${x.s.motm}×</b>`)}
+  ${box('Speelminuten',ps.filter(x=>x.s.min).sort((a,b)=>b.s.min-a.s.min),x=>`<b>${x.s.min}'</b>`)}
+  </div><p class="note">Beste gemiddelde telt vanaf ${minApps} beoordeelde wedstrijd${minApps>1?'en':''}.</p>`;
+}
+
+function vManage(){
+  const ps=[...S.players].sort((a,b)=>a.pos-b.pos||a.nr-b.nr);
+  return`<h2 class="sec">Team</h2><div class="card"><div class="row" style="margin:0"><label class="fld">Teamnaam<input id="tn" value="${esc(S.team)}"></label><label class="fld">Seizoen<input id="ts" value="${esc(S.season)}"></label></div><div class="row"><button class="btn" id="saveT">Opslaan</button></div></div>
+  <h2 class="sec">Spelers</h2><div class="card">${ps.length?`<table><thead><tr><th>Nr</th><th>Naam</th><th>Positie</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nr)}</td><td>${esc(p.name)}</td><td>${POS[p.pos]}</td><td style="text-align:end"><button class="btn ghost" data-del="${p.id}" style="padding:6px 12px">Verwijder</button></td></tr>`).join('')}</tbody></table>`:'<p class="note" style="margin-top:0">Nog geen spelers.</p>'}
+  <div class="row"><label class="fld" style="flex:0 1 80px">Nr<input id="pn" type="number" min="0" inputmode="numeric"></label><label class="fld">Naam<input id="pname"></label><label class="fld">Positie<select id="pp">${POS.map((n,i)=>`<option value="${i}"${i==2?' selected':''}>${n}</option>`).join('')}</select></label></div><div class="row"><button class="btn" id="addP">Speler toevoegen</button></div></div>
+  <h2 class="sec">Wedstrijd toevoegen</h2><div class="card"><div class="row" style="margin:0"><label class="fld">Datum<input id="nd" type="date"></label><label class="fld">Tegenstander<input id="no"></label><label class="fld">Thuis/uit<select id="nh"><option value="1">Thuis</option><option value="0">Uit</option></select></label></div><div class="row"><button class="btn" id="addM">Toevoegen</button></div></div>
+  <h2 class="sec">Programma in één keer plakken</h2><div class="card"><p class="note" style="margin-top:0">Eén wedstrijd per regel: datum; tegenstander; thuis of uit. Bijvoorbeeld: <b>17-01-2027; VV Blauw-Wit; thuis</b>. Voor een gespeelde wedstrijd zet je de uitslag erachter zoals op voetbal.nl (thuisploeg eerst): <b>13-12-2026; Stevo 6; uit; 1-3</b>.</p><textarea id="imp" aria-label="Programma plakken"></textarea><div class="row"><button class="btn" id="doImp">Importeren</button></div></div>
+  <h2 class="sec">Account</h2><div class="card"><div class="row" style="margin:0"><button class="btn ghost" id="copy">Back-up kopiëren</button><button class="btn ghost" id="logout">Uitloggen</button></div></div>`;
+}
+
+function parseDate(t){t=t.trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(m){const y=m[3].length==2?'20'+m[3]:m[3];return`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}return null}
+
+/* ---------- opstelling ---------- */
+const FDEF={
+  '4-3-3 (met een 10)':{lines:[4,2,1,3],mid:[['CM','CM'],['CAM']]},
+  '4-3-3 (met een 6)':{lines:[4,1,2,3],mid:[['CVM'],['CM','CM']]},
+  '4-4-2 (ruit)':{lines:[4,1,2,1,2],mid:[['CVM'],['LM','RM'],['CAM']]},
+  '4-4-1-1':{lines:[4,4,1,1],mid:[['LM','CM','CM','RM'],['CAM']]},
+  '4-2-3-1':{lines:[4,2,3,1],mid:[['CVM','CVM'],['LM','CAM','RM']]},
+  '4-1-4-1':{lines:[4,1,4,1],mid:[['CVM'],['LM','CM','CM','RM']]},
+  '4-2-2-2':{lines:[4,2,2,2],mid:[['CVM','CVM'],['CAM','CAM']]},
+  '4-3-1-2':{lines:[4,3,1,2],mid:[['CM','CM','CM'],['CAM']]},
+  '4-1-3-2':{lines:[4,1,3,2],mid:[['CVM'],['LM','CM','RM']]},
+  '4-3-2-1 (kerstboom)':{lines:[4,3,2,1],mid:[['CM','CM','CM'],['CAM','CAM']]},
+  '3-4-1-2':{lines:[3,4,1,2],mid:[['LM','CM','CM','RM'],['CAM']]},
+  '3-4-2-1':{lines:[3,4,2,1],mid:[['LM','CM','CM','RM'],['CAM','CAM']]},
+  '3-1-4-2':{lines:[3,1,4,2],mid:[['CVM'],['LM','CM','CM','RM']]},
+  '3-4-3 (ruit)':{lines:[3,1,2,1,3],mid:[['CVM'],['LM','RM'],['CAM']]},
+  '5-2-1-2':{lines:[5,2,1,2],mid:[['CM','CM'],['CAM']]},
+  '5-3-2':{lines:[5,3,2],mid:[['CM','CVM','CM']]}
+};
+const FORMS=['4-4-2','4-4-2 (ruit)','4-4-1-1','4-3-3','4-3-3 (met een 10)','4-3-3 (met een 6)','4-2-3-1','4-1-4-1','4-2-2-2','4-3-1-2','4-1-3-2','4-3-2-1 (kerstboom)','4-5-1','4-2-4','3-5-2','3-4-3','3-4-3 (ruit)','3-4-1-2','3-4-2-1','3-1-4-2','3-5-1-1','5-3-2','5-4-1','5-2-1-2','5-2-3'];
+const GROUP=['Keeper','Verdediger','Middenvelder','Aanvaller'];
+const validF=s=>/^[1-6](-[1-6]){1,4}$/.test(s)&&s.split('-').reduce((t,x)=>t+ +x,0)==10;
+const okF=f=>FORMS.includes(f)||validF(f||'');
+function slotsFor(f){
+  const key=okF(f)?f:'4-4-2',def=FDEF[key],lines=def?def.lines:key.split('-').map(Number),n=lines.length,out=[{g:0,l:'K',x:50,y:89}];
+  const mids=lines.map((c,i)=>i).filter(i=>i>0&&i<n-1);
+  lines.forEach((c,li)=>{
+    const g=li==0?1:li==n-1?3:2,y=74-li*(56/(n-1)),w=c==1?0:Math.min(76,(c-1)*26);
+    for(let i=0;i<c;i++){
+      const x=c==1?50:50-w/2+i*w/(c-1),side=c==1?'C':i==0?'L':i==c-1?'R':'C';let l;
+      if(g==1)l=c==5&&side!='C'?side+'WB':c>=4&&side!='C'?side+'B':'CV';
+      else if(g==3)l=c>=3&&side!='C'?side+'W':'SP';
+      else if(def&&def.mid)l=def.mid[mids.indexOf(li)][i];
+      else{const multi=mids.length>1,first=li==mids[0],last=li==mids[mids.length-1];
+        if(multi&&first&&c<=2)l='CVM';else if(multi&&!first&&(c==1||(c==2&&last)))l='CAM';else if(c>=4||(multi&&last&&c==3))l=side!='C'?side+'M':(c==3?'CAM':'CM');else l='CM'}
+      out.push({g,l,x,y})}
+  });
+  return out;
+}
+function shortName(p){
+  const [f,...r]=p.name.trim().split(/\s+/),sur=r.join(' ');
+  const same=S.players.filter(q=>q.id!=p.id&&q.name.trim().split(/\s+/)[0].toLowerCase()==f.toLowerCase());
+  if(!same.length||!sur)return f;
+  for(let k=1;k<=sur.length;k++){const t=sur.slice(0,k).toLowerCase();if(!same.some(q=>q.name.trim().split(/\s+/).slice(1).join(' ').toLowerCase().startsWith(t)))return f+' '+sur.slice(0,k)+'.'}
+  return p.name;
+}
+function cleanLineup(m){const sl=slotsFor(m.formation);const lu=Array.isArray(m.lineup)?m.lineup:[];return sl.map((s,i)=>lu[i]&&P(lu[i])?lu[i]:null)}
+function pitchHTML(formation,slots,m,edit){
+  const sl=slotsFor(formation);let fit=0,filled=0;
+  const html=sl.map((s,i)=>{const p=slots[i]&&P(slots[i]);
+    if(!p)return`<button class="slot empty" style="left:${s.x}%;top:${s.y}%" data-slot="${i}" ${edit?'':'disabled'} aria-label="${s.l} leeg"><span class="dot">+</span><span class="nm">${s.l}</span></button>`;
+    filled++;const ok=p.pos==s.g;if(ok)fit++;
+    const st=m&&m.stats[p.id],r=st&&st.r!=null?st.r:null;
+    return`<button class="slot ${ok?'fit':'off'}${LUsel==p.id&&edit?' sel':''}" style="left:${s.x}%;top:${s.y}%" ${edit?`data-slot="${i}" data-drag="${p.id}"`:`data-p="${p.id}"`} aria-label="${esc(s.l)}: ${esc(p.name)}${ok?'':', andere positie'}"><span class="dot">${esc(p.nr)}${!edit&&r!=null?`<i class="rb" style="background:${col(r)}">${r.toFixed(1)}</i>`:''}${m&&m.motm==p.id?'<i class="star">★</i>':''}</span><span class="nm">${esc(shortName(p))}</span><span class="lb">${s.l}</span></button>`}).join('');
+  return`<div class="pitch" id="pitch"><div class="pl"><i class="half"></i><i class="circ"></i><i class="box b1"></i><i class="box b2"></i></div>${html}</div>
+  <p class="note lgd"><span class="ring fitc"></span> eigen positie <span class="ring offc"></span> andere positie${filled?` · <b>${fit} van ${filled}</b> op eigen positie`:''}</p>`;
+}
+let LU=null,LUsel=null;
+function cleanBench(m,slots){const on=new Set(slots);return(Array.isArray(m.bench)?m.bench:[]).filter((p,i,a)=>p&&P(p)&&!on.has(p)&&a.indexOf(p)==i)}
+function luEditor(m){
+  const slots=cleanLineup(m);
+  LU={formation:okF(m.formation)?m.formation:'4-4-2',slots,bench:cleanBench(m,slots)};LUsel=null;
+  const opts=[...FORMS,...(FORMS.includes(LU.formation)?[]:[LU.formation])];
+  return`<h2 class="sec">Opstelling</h2><div class="row" style="margin:0 0 10px"><label class="fld" style="flex:0 1 220px">Formatie<select id="form">${opts.map(f=>`<option${f==LU.formation?' selected':''}>${esc(f)}</option>`).join('')}<option value="custom">Zelf invoeren…</option></select></label><button class="btn ghost" id="luClear" type="button">Alles leegmaken</button></div>
+  <div class="row" id="formCustom" hidden style="margin:0 0 10px"><label class="fld" style="flex:0 1 220px">Eigen formatie (samen 10 veldspelers)<input id="formC" placeholder="bijvoorbeeld 4-2-2-2" inputmode="numeric"></label><button class="btn" id="formOk" type="button">Toepassen</button></div>
+  <p class="note">Sleep spelers naar het veld of de bank. Of tik op een speler en daarna op een plek of op "hierheen". Tik op een lege plek in het veld om een speler te kiezen.</p>
+  <div id="lu"></div>`;
+}
+function chip(p){return`<button class="bc${LUsel==p.id?' sel':''}" data-bp="${p.id}" data-drag="${p.id}" type="button"><b>${esc(p.nr)}</b> ${esc(shortName(p))} <small>${GROUP[p.pos].slice(0,3)}</small></button>`}
+function drawLU(){
+  const el=$('lu');if(!el||!LU)return;
+  const on=new Set([...LU.slots.filter(Boolean),...LU.bench]);
+  const rest=[...S.players].filter(p=>!on.has(p.id)).sort((a,b)=>a.pos-b.pos||a.nr-b.nr);
+  const here=z=>LUsel&&!(z=='bank'?LU.bench.includes(LUsel):!on.has(LUsel))?`<button class="here" data-zt="${z}" type="button">Hierheen</button>`:'';
+  el.innerHTML=pitchHTML(LU.formation,LU.slots,null,true)+
+  `<div class="zone" data-zone="bank" id="bankz"><h3 class="sub">Bank <small class="fm">${LU.bench.length} wissel${LU.bench.length==1?'':'s'}</small>${here('bank')}</h3><div class="bench">${LU.bench.map(pid=>chip(P(pid))).join('')||'<span class="note">Sleep wisselspelers hierheen.</span>'}</div></div>
+  <div class="zone rest" data-zone="rest"><h3 class="sub">Niet geselecteerd${here('rest')}</h3><div class="bench">${rest.map(chip).join('')||'<span class="note">Iedereen is geselecteerd.</span>'}</div></div>`;
+}
+function tick(pid){const tr=document.querySelector(`.ed tr[data-pid="${pid}"]`);if(!tr)return;const c=tr.querySelector('[data-k=on]');if(!c.checked){c.checked=true;const mn=tr.querySelector('[data-k=min]');if(mn.value==='')mn.value=90}}
+function placeTo(pid,to){ // to: slot index (number), 'bank' or 'rest'
+  const j=LU.slots.indexOf(pid),inB=LU.bench.includes(pid),from=j>=0?j:inB?'bank':'rest';
+  if(from===to){LUsel=null;return drawLU()}
+  if(j>=0)LU.slots[j]=null;if(inB)LU.bench=LU.bench.filter(x=>x!=pid);
+  if(typeof to=='number'){const occ=LU.slots[to];LU.slots[to]=pid;tick(pid);
+    if(occ){if(typeof from=='number')LU.slots[from]=occ;else if(from=='bank')LU.bench.push(occ)}}
+  else if(to=='bank')LU.bench.push(pid);
+  LUsel=null;drawLU();
+}
+function reflow(f){
+  const old=slotsFor(LU.formation),nw=slotsFor(f),ns=nw.map(()=>null),left=[];
+  LU.slots.forEach((pid,i)=>{if(!pid)return;const k=nw.findIndex((s,x)=>!ns[x]&&s.g==old[i].g);if(k>=0)ns[k]=pid;else left.push(pid)});
+  left.forEach(pid=>{const k=ns.indexOf(null);if(k>=0)ns[k]=pid;else LU.bench.push(pid)});
+  LU.formation=f;LU.slots=ns;drawLU();
+}
+function openPick(i){
+  const sl=slotsFor(LU.formation),s=sl[i],cur=LU.slots[i];
+  const ps=[...S.players].filter(p=>p.id!=cur).sort((a,b)=>(b.pos==s.g)-(a.pos==s.g)||a.nr-b.nr);
+  const where=pid=>{const k=LU.slots.indexOf(pid);return k>=0?' · staat op '+sl[k].l:LU.bench.includes(pid)?' · op de bank':''};
+  $('pickT').textContent='Kies speler voor '+s.l;
+  $('pickL').innerHTML=(cur?`<button class="pk act" data-pk="bank" type="button"><b>↓</b><span>${esc(P(cur).name)} naar de bank</span></button><button class="pk act" data-pk="rest" type="button"><b>×</b><span>${esc(P(cur).name)} uit de selectie</span></button>`:'')+ps.map(p=>`<button class="pk${p.pos==s.g?' good':''}" data-pk="${p.id}" type="button"><b>${esc(p.nr)}</b><span>${esc(p.name)}<small>${GROUP[p.pos]}${p.pos==s.g?' · eigen positie':''}${where(p.id)}</small></span></button>`).join('');
+  $('pick').dataset.slot=i;$('pick').showModal();
+}
+
+/* ---------- render & events ---------- */
+function render(){
+  header();
+  const [v,id]=view.split(':');
+  $('app').innerHTML=v=='match'?vMatch(id):v=='player'?vPlayer(id):v=='players'?vPlayers():v=='ranks'?vRanks():v=='manage'&&trainer()?vManage():vMatches();
+  if(v=='player')drawChart(id);
+  if(v=='match'&&trainer())drawLU();else LU=null;
+}
+function go(v){view=v;history.replaceState(null,'','#'+v.replace(':','-'));render();scrollTo({top:0})}
+const chartRO=new ResizeObserver(()=>{const[v,id]=view.split(':');if(v=='player')drawChart(id)});chartRO.observe($('app'));
+
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+$('mode').addEventListener('click',()=>{
+  if(!sb)return;
+  if(!isTrainer){$('lerr').textContent='';$('login').showModal();return}
+  editMode=!editMode;if(!editMode&&view=='manage')view='matches';render();toast(editMode?'Invulmodus aan':'Invulmodus uit')});
+$('lcancel').addEventListener('click',()=>$('login').close());
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('lerr').textContent='';$('lgo').disabled=true;
+  const r=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
+  $('lgo').disabled=false;
+  if(r.error){$('lerr').textContent='Inloggen mislukt. Controleer e-mail en wachtwoord.';return}
+  await checkTrainer();
+  if(!isTrainer){$('lerr').textContent='Dit account staat niet in de lijst met trainers.';await sb.auth.signOut();return}
+  $('lp').value='';$('login').close();editMode=true;render();toast('Ingelogd als trainer');
+});
+
+$('app').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.m)return go('match:'+t.dataset.m);
+  if(t.dataset.p)return go('player:'+t.dataset.p);
+  if(t.dataset.v)return go(t.dataset.v);
+  if(!trainer())return;
+  if(dragged){dragged=false;return}
+  if(t.dataset.bp){LUsel=LUsel==t.dataset.bp?null:t.dataset.bp;return drawLU()}
+  if(t.dataset.slot!=null&&LU){const i=+t.dataset.slot;if(LUsel)return placeTo(LUsel,i);return openPick(i)}
+  if(t.dataset.zt&&LU&&LUsel)return placeTo(LUsel,t.dataset.zt);
+  if(t.id=='formOk'&&LU){const v=$('formC').value.trim().replace(/[^\d]+/g,'-').replace(/^-|-$/g,'');if(!validF(v))return toast('Gebruik 2 tot 5 cijfers die samen 10 zijn, zoals 4-2-2-2');
+    const sel=$('form');if(![...sel.options].some(o=>o.value==v)){const o=document.createElement('option');o.textContent=v;sel.insertBefore(o,sel.lastElementChild)}sel.value=v;$('formCustom').hidden=true;return reflow(v)}
+  if(t.id=='luClear'){LU.slots=LU.slots.map(()=>null);LU.bench=[];LUsel=null;return drawLU()}
+  const id=t.dataset.id;
+  if(t.id=='saveM')return run(async()=>{await saveMatch(id);go('match:'+id)},'Wedstrijd opgeslagen');
+  if(t.id=='clearM')return run(async()=>{const m=S.matches.find(x=>x.id==id);chk(await sb.from('matches').update({gf:null,ga:null,motm:null}).eq('id',id));chk(await sb.from('stats').delete().eq('match_id',id));Object.assign(m,{gf:null,ga:null,motm:null,stats:{}});render()},'Uitslag gewist');
+  if(t.id=='delM'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Zeker weten? Klik nogmaals';return}
+    return run(async()=>{chk(await sb.from('matches').delete().eq('id',id));S.matches=S.matches.filter(x=>x.id!=id);go('matches')},'Wedstrijd verwijderd')}
+  if(t.id=='saveT')return run(async()=>{const team=$('tn').value.trim()||S.team,season=$('ts').value.trim();chk(await sb.from('settings').update({team,season}).eq('id',1));S.team=team;S.season=season;render()},'Opgeslagen');
+  if(t.id=='addP'){const name=$('pname').value.trim();if(!name)return toast('Vul een naam in');
+    return run(async()=>{const r=chk(await sb.from('players').insert({name,nr:+$('pn').value||0,pos:+$('pp').value}).select());S.players.push(...r);render()},name+' toegevoegd')}
+  if(t.dataset.del){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Zeker?';return}
+    const pid=t.dataset.del;return run(async()=>{chk(await sb.from('players').delete().eq('id',pid));S.players=S.players.filter(p=>p.id!=pid);S.matches.forEach(m=>{delete m.stats[pid];if(m.motm==pid)m.motm=null;if(Array.isArray(m.lineup))m.lineup=m.lineup.map(x=>x==pid?null:x);if(Array.isArray(m.bench))m.bench=m.bench.filter(x=>x!=pid)});render()},'Speler verwijderd')}
+  if(t.id=='addM'){const date=$('nd').value,opp=$('no').value.trim();if(!date||!opp)return toast('Vul datum en tegenstander in');
+    return run(async()=>{const r=chk(await sb.from('matches').insert({date,opp,home:$('nh').value=='1'}).select());r.forEach(m=>S.matches.push({...m,stats:{}}));go('match:'+r[0].id)},'Wedstrijd toegevoegd')}
+  if(t.id=='doImp'){const rows=[];let bad=0;
+    $('imp').value.split('\n').forEach(l=>{if(!l.trim())return;const[a,b,c,sc]=l.split(/[;\t]/);const d=parseDate(a||'');if(!d||!b||!b.trim()){bad++;return}const home=!/^\s*u/i.test(c||'thuis'),row={date:d,opp:b.trim(),home};const s=(sc||'').match(/(\d+)\s*[-–:]\s*(\d+)/);if(s){row.gf=+(home?s[1]:s[2]);row.ga=+(home?s[2]:s[1])}rows.push(row)});
+    if(!rows.length)return toast('Geen geldige regels gevonden');
+    return run(async()=>{const r=chk(await sb.from('matches').insert(rows).select());r.forEach(m=>S.matches.push({...m,stats:{}}));render()},`${rows.length} wedstrijden toegevoegd${bad?`, ${bad} regels overgeslagen`:''}`)}
+  if(t.id=='copy')return navigator.clipboard.writeText(JSON.stringify(S,null,1)).then(()=>toast('Back-up gekopieerd'),()=>toast('Kopiëren lukte niet'));
+  if(t.id=='logout')return run(async()=>{await sb.auth.signOut();isTrainer=false;editMode=false;go('matches')},'Uitgelogd');
+});
+
+$('app').addEventListener('change',e=>{if(e.target.id!='form'||!LU)return;const c=e.target.value=='custom';$('formCustom').hidden=!c;if(c){$('formC').focus();return}reflow(e.target.value)});
+$('pickL').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const i=+$('pick').dataset.slot,k=b.dataset.pk;$('pick').close();if(k=='bank'||k=='rest')placeTo(LU.slots[i],k);else placeTo(k,i)});
+$('pickX').addEventListener('click',()=>$('pick').close());
+/* slepen (muis en vinger) */
+let drag=null,dragged=false;
+$('app').addEventListener('pointerdown',e=>{const t=e.target.closest('[data-drag]');if(!t||!LU)return;drag={pid:t.dataset.drag,x:e.clientX,y:e.clientY,el:t,g:null}});
+addEventListener('pointermove',e=>{if(!drag)return;
+  if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.g=drag.el.cloneNode(true);drag.g.classList.add('dragging');drag.g.style.left=drag.g.style.top='';document.body.appendChild(drag.g);drag.el.style.opacity=.35}
+  drag.g.style.transform=`translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`;e.preventDefault()},{passive:false});
+addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(!d.g)return;d.g.remove();d.el.style.opacity='';dragged=true;setTimeout(()=>dragged=false,50);
+  const over=document.elementFromPoint(e.clientX,e.clientY),s=over&&over.closest('[data-slot]');
+  const z=over&&over.closest('[data-zone]');
+  if(s)placeTo(d.pid,+s.dataset.slot);else if(z)placeTo(d.pid,z.dataset.zone)});
+addEventListener('pointercancel',()=>{if(drag&&drag.g){drag.g.remove();drag.el.style.opacity=''}drag=null});
+/* Verse gegevens als iemand de app weer opent */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&sb&&!trainer())loadAll().then(render).catch(()=>{})});
+
+async function start(){
+  header();
+  if(!sb){$('demo').textContent='';$('app').innerHTML='<div class="card"><h2 style="font-size:26px">Bijna klaar</h2><p>Vul in <b>config.js</b> de Supabase-URL en -sleutel in. Zie de README voor het stappenplan.</p></div>';return}
+  try{await Promise.all([loadAll(),checkTrainer()]);$('demo').hidden=true;render()}
+  catch(e){console.error(e);$('demo').textContent='';$('app').innerHTML=`<div class="card"><h2 style="font-size:26px">Kon de gegevens niet laden</h2><p class="note">${esc(e.message||e)}</p><p>Controleer config.js en of schema.sql in Supabase is uitgevoerd.</p></div>`}
+}
+start();
+}
+</script>
+</body>
+</html>
