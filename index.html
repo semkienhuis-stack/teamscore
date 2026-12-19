@@ -24,6 +24,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margi
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}header :focus-visible{outline-color:#fff}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -129,6 +130,39 @@ dialog h2{font-size:28px;margin-bottom:6px}
 dialog .fld{margin-top:10px}
 .err{color:#d93025;font-size:14px;min-height:20px;margin:8px 0 0}
 </style>
+<style>
+.pitch{position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:68/96;background:repeating-linear-gradient(0deg,#2e7d46 0 12.5%,#2a7440 12.5% 25%);border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.pl{position:absolute;inset:4%;border:2px solid rgba(255,255,255,.6);border-radius:4px;pointer-events:none}
+.pl i{position:absolute;border:2px solid rgba(255,255,255,.6)}
+.pl .half{left:0;right:0;top:50%;border-width:2px 0 0}
+.pl .circ{left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+.pl .box{left:22%;right:22%;height:15%}.pl .b1{top:-2px;border-top:0}.pl .b2{bottom:-2px;border-bottom:0}
+.slot{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;background:none;border:0;padding:0;color:#fff;width:76px;touch-action:none}
+.slot .dot{position:relative;width:44px;height:44px;border-radius:50%;background:#111;border:3px solid #fff;display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.slot.fit .dot{border-color:#f5c400;box-shadow:0 0 0 2px rgba(245,196,0,.35),0 2px 6px rgba(0,0,0,.35)}
+.slot.off .dot{border-color:#e5483b;border-style:dashed}
+.slot.empty .dot{background:rgba(255,255,255,.18);border:2px dashed rgba(255,255,255,.8);font-size:22px}
+.slot.sel .dot,.bc.sel{outline:3px solid #fff;outline-offset:2px}
+.slot .nm{font-size:12px;font-weight:700;line-height:1.1;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:4px;max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .lb{font-size:10px;opacity:.85;font-weight:600}
+.slot .rb{position:absolute;right:-16px;top:-8px;font:700 11px Barlow,sans-serif;font-style:normal;color:#fff;padding:1px 4px;border-radius:4px}
+.slot .star{position:absolute;left:-10px;top:-8px;font-style:normal;color:#f5c400;font-size:16px;text-shadow:0 1px 2px #000}
+.lgd{text-align:center}.ring{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid #f5c400;vertical-align:-2px;margin-inline-start:6px}.ring.offc{border-color:#e5483b;border-style:dashed}
+.sub{font-size:18px;margin:14px 0 8px}.fm{font:600 16px Barlow,sans-serif;color:var(--mute)}
+.bench{display:flex;flex-wrap:wrap;gap:6px}
+.bc{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;min-height:40px;touch-action:none}
+.bc small{color:var(--mute)}
+.dragging{position:fixed!important;left:0!important;top:0!important;z-index:99;pointer-events:none;opacity:.95}
+.pk{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;min-height:52px}
+.pk b{font:800 18px "Barlow Condensed",sans-serif;text-align:center}.pk small{display:block;color:var(--mute);font-size:13px}
+.pk.good b{color:#b38f00}
+.zone{margin-top:10px;padding:4px 12px 12px;border:2px dashed var(--line);border-radius:14px}
+.zone.rest{border-style:solid}.zone .sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.here{margin-inline-start:auto;background:var(--btn);color:var(--btnInk);border:0;border-radius:99px;padding:6px 14px;min-height:36px;font:700 14px Barlow,sans-serif}
+.pk.act b{color:var(--mute)}
+#pick{max-height:80vh}#pickL{max-height:58vh;overflow:auto}
+</style>
+<dialog id="pick"><h2 id="pickT">Kies speler</h2><div id="pickL"></div><div class="row"><button class="btn ghost" id="pickX" type="button">Annuleren</button></div></dialog>
 <dialog id="login">
   <form id="loginForm" method="dialog">
     <h2>Inloggen trainer</h2>
@@ -239,6 +273,7 @@ function vMatch(id){
   return`<button class="back" data-v="matches">← Wedstrijden</button>
   <div class="score"><span class="t">${L[0]}</span><span class="n">${sc}</span><span class="t">${L[1]}</span></div>
   <p class="note">${esc(f.long)} · ${m.home?'Thuiswedstrijd':'Uitwedstrijd'}</p>
+  ${(()=>{const sl=cleanLineup(m);if(!sl.some(Boolean))return'';const on=new Set(sl),bn=cleanBench(m,sl),sub=[...bn,...Object.keys(m.stats).filter(pid=>!on.has(pid)&&P(pid)&&!bn.includes(pid))];return`<h2 class="sec">Opstelling <small class="fm">${esc(m.formation||'4-4-2')}</small></h2>${pitchHTML(m.formation,sl,m,false)}${sub.length?`<h3 class="sub">Bank</h3><div class="bench">${sub.map(pid=>{const p=P(pid),st=m.stats[pid];return`<button class="bc" data-p="${pid}"><b>${esc(p.nr)}</b> ${esc(shortName(p))} ${st?(st.r!=null?rt(st.r):'<small>ingevallen</small>'):'<small>niet ingevallen</small>'}</button>`}).join('')}</div>`:''}`})()}
   ${ps.length?`<h2 class="sec">Spelers</h2>${ps.map(({p,s})=>`<button class="p" data-p="${p.id}"><span class="nr">${esc(p.nr)}</span><span>${esc(p.name)}${m.motm==p.id?'<span class="pill">MOTM</span>':''}<small>${POS[p.pos]} · ${s.min||0}'${s.g?' · '+s.g+' goal'+(s.g>1?'s':''):''}${s.a?' · '+s.a+' assist'+(s.a>1?'s':''):''} ${s.yc?'<span class="yc"></span>':''}${s.rc?' <span class="rc"></span>':''}</small></span>${rt(s.r)}</button>`).join('')}`:`<p class="note">${played(m)?'Nog geen spelersstatistieken.':'Deze wedstrijd is nog niet gespeeld.'}</p>`}`;
 }
 
@@ -248,7 +283,8 @@ function vMatchEdit(m,L){
   return`<button class="back" data-v="matches">← Wedstrijden</button>
   <div class="score"><span class="t">${L[0]}</span><span class="n"><input id="s1" type="number" min="0" inputmode="numeric" value="${m.home?m.gf??'':m.ga??''}" aria-label="Doelpunten thuisploeg"> - <input id="s2" type="number" min="0" inputmode="numeric" value="${m.home?m.ga??'':m.gf??''}" aria-label="Doelpunten uitploeg"></span><span class="t">${L[1]}</span></div>
   <div class="row" style="margin:0 0 12px"><label class="fld">Datum<input id="md" type="date" value="${esc(m.date)}"></label><label class="fld">Tegenstander<input id="mo" value="${esc(m.opp)}"></label><label class="fld">Thuis/uit<select id="mh"><option value="1"${m.home?' selected':''}>Thuis</option><option value="0"${m.home?'':' selected'}>Uit</option></select></label></div>
-  ${ps.length?`<p class="note">Vink aan wie gespeeld heeft en geef een cijfer (1–10, bijvoorbeeld 7.2). MOTM = man van de wedstrijd.</p>
+  ${ps.length?luEditor(m):''}
+  ${ps.length?`<h2 class="sec">Statistieken</h2><p class="note">Vink aan wie gespeeld heeft en geef een cijfer (1–10, bijvoorbeeld 7.2). MOTM = man van de wedstrijd.</p>
   <div class="scroll"><table class="ed"><thead><tr><th>Speler</th><th>Speelde</th><th>Min</th><th>Goals</th><th>Assists</th><th>Cijfer</th><th>Geel</th><th>Rood</th><th>MOTM</th></tr></thead><tbody>
   ${ps.map(p=>{const s=m.stats[p.id];return`<tr data-pid="${p.id}"><td>${esc(p.nr)}. ${esc(p.name)}</td><td><input type="checkbox" data-k="on"${s?' checked':''} aria-label="Speelde"></td><td>${inp('min',s?.min,120,1,'Minuten')}</td><td>${inp('g',s?.g||'',20,1,'Goals')}</td><td>${inp('a',s?.a||'',20,1,'Assists')}</td><td>${inp('r',s?.r,10,.1,'Cijfer')}</td><td>${inp('yc',s?.yc||'',2,1,'Gele kaarten')}</td><td>${inp('rc',s?.rc||'',1,1,'Rode kaart')}</td><td><input type="radio" name="motm" value="${p.id}"${m.motm==p.id?' checked':''} aria-label="Man van de wedstrijd"></td></tr>`}).join('')}
   </tbody></table></div>`:'<p class="note">Voeg eerst spelers toe bij Beheer.</p>'}
@@ -269,6 +305,7 @@ async function saveMatch(id){
     const r=q('r').value===''?null:Math.max(1,Math.min(10,Math.round(+q('r').value*10)/10));
     st[tr.dataset.pid]={min:q('min').value===''?90:n('min'),g:n('g'),a:n('a'),r,yc:n('yc'),rc:n('rc')}});
   const mo=document.querySelector('input[name=motm]:checked');upd.motm=mo&&st[mo.value]?mo.value:null;
+  if(LU){upd.formation=LU.formation;upd.lineup=LU.slots;upd.bench=LU.bench}
   chk(await sb.from('matches').update(upd).eq('id',id));
   chk(await sb.from('stats').delete().eq('match_id',id));
   const rows=Object.entries(st).map(([pid,s])=>({match_id:id,player_id:pid,...s}));
@@ -333,12 +370,93 @@ function vManage(){
 
 function parseDate(t){t=t.trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(m){const y=m[3].length==2?'20'+m[3]:m[3];return`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}return null}
 
+/* ---------- opstelling ---------- */
+const FORMS=['4-4-2','4-3-3','4-2-3-1','3-5-2','3-4-3','5-3-2','4-1-4-1'];
+const GROUP=['Keeper','Verdediger','Middenvelder','Aanvaller'];
+function slotsFor(f){
+  const lines=(FORMS.includes(f)?f:'4-4-2').split('-').map(Number),n=lines.length,out=[{g:0,l:'K',x:50,y:89}];
+  const mids=lines.map((c,i)=>i).filter(i=>i>0&&i<n-1);
+  lines.forEach((c,li)=>{
+    const g=li==0?1:li==n-1?3:2,y=74-li*(56/(n-1)),w=c==1?0:Math.min(76,(c-1)*26);
+    for(let i=0;i<c;i++){
+      const x=c==1?50:50-w/2+i*w/(c-1),side=c==1?'C':i==0?'L':i==c-1?'R':'C';let l;
+      if(g==1)l=c==5&&side!='C'?side+'WB':c>=4&&side!='C'?side+'B':'CV';
+      else if(g==3)l=c==3&&side!='C'?side+'W':'SP';
+      else{const multi=mids.length>1,first=li==mids[0],last=li==mids[mids.length-1];
+        if(multi&&first&&c<=2)l='CVM';else if(c>=4||(multi&&last&&c==3))l=side!='C'?side+'M':(c==3?'CAM':'CM');else l='CM'}
+      out.push({g,l,x,y})}
+  });
+  return out;
+}
+function shortName(p){
+  const [f,...r]=p.name.trim().split(/\s+/),sur=r.join(' ');
+  const same=S.players.filter(q=>q.id!=p.id&&q.name.trim().split(/\s+/)[0].toLowerCase()==f.toLowerCase());
+  if(!same.length||!sur)return f;
+  for(let k=1;k<=sur.length;k++){const t=sur.slice(0,k).toLowerCase();if(!same.some(q=>q.name.trim().split(/\s+/).slice(1).join(' ').toLowerCase().startsWith(t)))return f+' '+sur.slice(0,k)+'.'}
+  return p.name;
+}
+function cleanLineup(m){const sl=slotsFor(m.formation);const lu=Array.isArray(m.lineup)?m.lineup:[];return sl.map((s,i)=>lu[i]&&P(lu[i])?lu[i]:null)}
+function pitchHTML(formation,slots,m,edit){
+  const sl=slotsFor(formation);let fit=0,filled=0;
+  const html=sl.map((s,i)=>{const p=slots[i]&&P(slots[i]);
+    if(!p)return`<button class="slot empty" style="left:${s.x}%;top:${s.y}%" data-slot="${i}" ${edit?'':'disabled'} aria-label="${s.l} leeg"><span class="dot">+</span><span class="nm">${s.l}</span></button>`;
+    filled++;const ok=p.pos==s.g;if(ok)fit++;
+    const st=m&&m.stats[p.id],r=st&&st.r!=null?st.r:null;
+    return`<button class="slot ${ok?'fit':'off'}${LUsel==p.id&&edit?' sel':''}" style="left:${s.x}%;top:${s.y}%" ${edit?`data-slot="${i}" data-drag="${p.id}"`:`data-p="${p.id}"`} aria-label="${esc(s.l)}: ${esc(p.name)}${ok?'':', andere positie'}"><span class="dot">${esc(p.nr)}${!edit&&r!=null?`<i class="rb" style="background:${col(r)}">${r.toFixed(1)}</i>`:''}${m&&m.motm==p.id?'<i class="star">★</i>':''}</span><span class="nm">${esc(shortName(p))}</span><span class="lb">${s.l}</span></button>`}).join('');
+  return`<div class="pitch" id="pitch"><div class="pl"><i class="half"></i><i class="circ"></i><i class="box b1"></i><i class="box b2"></i></div>${html}</div>
+  <p class="note lgd"><span class="ring fitc"></span> eigen positie <span class="ring offc"></span> andere positie${filled?` · <b>${fit} van ${filled}</b> op eigen positie`:''}</p>`;
+}
+let LU=null,LUsel=null;
+function cleanBench(m,slots){const on=new Set(slots);return(Array.isArray(m.bench)?m.bench:[]).filter((p,i,a)=>p&&P(p)&&!on.has(p)&&a.indexOf(p)==i)}
+function luEditor(m){
+  const slots=cleanLineup(m);
+  LU={formation:FORMS.includes(m.formation)?m.formation:'4-4-2',slots,bench:cleanBench(m,slots)};LUsel=null;
+  return`<h2 class="sec">Opstelling</h2><div class="row" style="margin:0 0 10px"><label class="fld" style="flex:0 1 180px">Formatie<select id="form">${FORMS.map(f=>`<option${f==LU.formation?' selected':''}>${f}</option>`).join('')}</select></label><button class="btn ghost" id="luClear" type="button">Alles leegmaken</button></div>
+  <p class="note">Sleep spelers naar het veld of de bank. Of tik op een speler en daarna op een plek of op "hierheen". Tik op een lege plek in het veld om een speler te kiezen.</p>
+  <div id="lu"></div>`;
+}
+function chip(p){return`<button class="bc${LUsel==p.id?' sel':''}" data-bp="${p.id}" data-drag="${p.id}" type="button"><b>${esc(p.nr)}</b> ${esc(shortName(p))} <small>${GROUP[p.pos].slice(0,3)}</small></button>`}
+function drawLU(){
+  const el=$('lu');if(!el||!LU)return;
+  const on=new Set([...LU.slots.filter(Boolean),...LU.bench]);
+  const rest=[...S.players].filter(p=>!on.has(p.id)).sort((a,b)=>a.pos-b.pos||a.nr-b.nr);
+  const here=z=>LUsel&&!(z=='bank'?LU.bench.includes(LUsel):!on.has(LUsel))?`<button class="here" data-zt="${z}" type="button">Hierheen</button>`:'';
+  el.innerHTML=pitchHTML(LU.formation,LU.slots,null,true)+
+  `<div class="zone" data-zone="bank" id="bankz"><h3 class="sub">Bank <small class="fm">${LU.bench.length} wissel${LU.bench.length==1?'':'s'}</small>${here('bank')}</h3><div class="bench">${LU.bench.map(pid=>chip(P(pid))).join('')||'<span class="note">Sleep wisselspelers hierheen.</span>'}</div></div>
+  <div class="zone rest" data-zone="rest"><h3 class="sub">Niet geselecteerd${here('rest')}</h3><div class="bench">${rest.map(chip).join('')||'<span class="note">Iedereen is geselecteerd.</span>'}</div></div>`;
+}
+function tick(pid){const tr=document.querySelector(`.ed tr[data-pid="${pid}"]`);if(!tr)return;const c=tr.querySelector('[data-k=on]');if(!c.checked){c.checked=true;const mn=tr.querySelector('[data-k=min]');if(mn.value==='')mn.value=90}}
+function placeTo(pid,to){ // to: slot index (number), 'bank' or 'rest'
+  const j=LU.slots.indexOf(pid),inB=LU.bench.includes(pid),from=j>=0?j:inB?'bank':'rest';
+  if(from===to){LUsel=null;return drawLU()}
+  if(j>=0)LU.slots[j]=null;if(inB)LU.bench=LU.bench.filter(x=>x!=pid);
+  if(typeof to=='number'){const occ=LU.slots[to];LU.slots[to]=pid;tick(pid);
+    if(occ){if(typeof from=='number')LU.slots[from]=occ;else if(from=='bank')LU.bench.push(occ)}}
+  else if(to=='bank')LU.bench.push(pid);
+  LUsel=null;drawLU();
+}
+function reflow(f){
+  const old=slotsFor(LU.formation),nw=slotsFor(f),ns=nw.map(()=>null),left=[];
+  LU.slots.forEach((pid,i)=>{if(!pid)return;const k=nw.findIndex((s,x)=>!ns[x]&&s.g==old[i].g);if(k>=0)ns[k]=pid;else left.push(pid)});
+  left.forEach(pid=>{const k=ns.indexOf(null);if(k>=0)ns[k]=pid;else LU.bench.push(pid)});
+  LU.formation=f;LU.slots=ns;drawLU();
+}
+function openPick(i){
+  const sl=slotsFor(LU.formation),s=sl[i],cur=LU.slots[i];
+  const ps=[...S.players].filter(p=>p.id!=cur).sort((a,b)=>(b.pos==s.g)-(a.pos==s.g)||a.nr-b.nr);
+  const where=pid=>{const k=LU.slots.indexOf(pid);return k>=0?' · staat op '+sl[k].l:LU.bench.includes(pid)?' · op de bank':''};
+  $('pickT').textContent='Kies speler voor '+s.l;
+  $('pickL').innerHTML=(cur?`<button class="pk act" data-pk="bank" type="button"><b>↓</b><span>${esc(P(cur).name)} naar de bank</span></button><button class="pk act" data-pk="rest" type="button"><b>×</b><span>${esc(P(cur).name)} uit de selectie</span></button>`:'')+ps.map(p=>`<button class="pk${p.pos==s.g?' good':''}" data-pk="${p.id}" type="button"><b>${esc(p.nr)}</b><span>${esc(p.name)}<small>${GROUP[p.pos]}${p.pos==s.g?' · eigen positie':''}${where(p.id)}</small></span></button>`).join('');
+  $('pick').dataset.slot=i;$('pick').showModal();
+}
+
 /* ---------- render & events ---------- */
 function render(){
   header();
   const [v,id]=view.split(':');
   $('app').innerHTML=v=='match'?vMatch(id):v=='player'?vPlayer(id):v=='players'?vPlayers():v=='ranks'?vRanks():v=='manage'&&trainer()?vManage():vMatches();
   if(v=='player')drawChart(id);
+  if(v=='match'&&trainer())drawLU();else LU=null;
 }
 function go(v){view=v;history.replaceState(null,'','#'+v.replace(':','-'));render();scrollTo({top:0})}
 const chartRO=new ResizeObserver(()=>{const[v,id]=view.split(':');if(v=='player')drawChart(id)});chartRO.observe($('app'));
@@ -365,6 +483,11 @@ $('app').addEventListener('click',e=>{
   if(t.dataset.p)return go('player:'+t.dataset.p);
   if(t.dataset.v)return go(t.dataset.v);
   if(!trainer())return;
+  if(dragged){dragged=false;return}
+  if(t.dataset.bp){LUsel=LUsel==t.dataset.bp?null:t.dataset.bp;return drawLU()}
+  if(t.dataset.slot!=null&&LU){const i=+t.dataset.slot;if(LUsel)return placeTo(LUsel,i);return openPick(i)}
+  if(t.dataset.zt&&LU&&LUsel)return placeTo(LUsel,t.dataset.zt);
+  if(t.id=='luClear'){LU.slots=LU.slots.map(()=>null);LU.bench=[];LUsel=null;return drawLU()}
   const id=t.dataset.id;
   if(t.id=='saveM')return run(async()=>{await saveMatch(id);go('match:'+id)},'Wedstrijd opgeslagen');
   if(t.id=='clearM')return run(async()=>{const m=S.matches.find(x=>x.id==id);chk(await sb.from('matches').update({gf:null,ga:null,motm:null}).eq('id',id));chk(await sb.from('stats').delete().eq('match_id',id));Object.assign(m,{gf:null,ga:null,motm:null,stats:{}});render()},'Uitslag gewist');
@@ -374,7 +497,7 @@ $('app').addEventListener('click',e=>{
   if(t.id=='addP'){const name=$('pname').value.trim();if(!name)return toast('Vul een naam in');
     return run(async()=>{const r=chk(await sb.from('players').insert({name,nr:+$('pn').value||0,pos:+$('pp').value}).select());S.players.push(...r);render()},name+' toegevoegd')}
   if(t.dataset.del){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Zeker?';return}
-    const pid=t.dataset.del;return run(async()=>{chk(await sb.from('players').delete().eq('id',pid));S.players=S.players.filter(p=>p.id!=pid);S.matches.forEach(m=>{delete m.stats[pid];if(m.motm==pid)m.motm=null});render()},'Speler verwijderd')}
+    const pid=t.dataset.del;return run(async()=>{chk(await sb.from('players').delete().eq('id',pid));S.players=S.players.filter(p=>p.id!=pid);S.matches.forEach(m=>{delete m.stats[pid];if(m.motm==pid)m.motm=null;if(Array.isArray(m.lineup))m.lineup=m.lineup.map(x=>x==pid?null:x);if(Array.isArray(m.bench))m.bench=m.bench.filter(x=>x!=pid)});render()},'Speler verwijderd')}
   if(t.id=='addM'){const date=$('nd').value,opp=$('no').value.trim();if(!date||!opp)return toast('Vul datum en tegenstander in');
     return run(async()=>{const r=chk(await sb.from('matches').insert({date,opp,home:$('nh').value=='1'}).select());r.forEach(m=>S.matches.push({...m,stats:{}}));go('match:'+r[0].id)},'Wedstrijd toegevoegd')}
   if(t.id=='doImp'){const rows=[];let bad=0;
@@ -385,6 +508,20 @@ $('app').addEventListener('click',e=>{
   if(t.id=='logout')return run(async()=>{await sb.auth.signOut();isTrainer=false;editMode=false;go('matches')},'Uitgelogd');
 });
 
+$('app').addEventListener('change',e=>{if(e.target.id=='form'&&LU)reflow(e.target.value)});
+$('pickL').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const i=+$('pick').dataset.slot,k=b.dataset.pk;$('pick').close();if(k=='bank'||k=='rest')placeTo(LU.slots[i],k);else placeTo(k,i)});
+$('pickX').addEventListener('click',()=>$('pick').close());
+/* slepen (muis en vinger) */
+let drag=null,dragged=false;
+$('app').addEventListener('pointerdown',e=>{const t=e.target.closest('[data-drag]');if(!t||!LU)return;drag={pid:t.dataset.drag,x:e.clientX,y:e.clientY,el:t,g:null}});
+addEventListener('pointermove',e=>{if(!drag)return;
+  if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.g=drag.el.cloneNode(true);drag.g.classList.add('dragging');drag.g.style.left=drag.g.style.top='';document.body.appendChild(drag.g);drag.el.style.opacity=.35}
+  drag.g.style.transform=`translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`;e.preventDefault()},{passive:false});
+addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(!d.g)return;d.g.remove();d.el.style.opacity='';dragged=true;setTimeout(()=>dragged=false,50);
+  const over=document.elementFromPoint(e.clientX,e.clientY),s=over&&over.closest('[data-slot]');
+  const z=over&&over.closest('[data-zone]');
+  if(s)placeTo(d.pid,+s.dataset.slot);else if(z)placeTo(d.pid,z.dataset.zone)});
+addEventListener('pointercancel',()=>{if(drag&&drag.g){drag.g.remove();drag.el.style.opacity=''}drag=null});
 /* Verse gegevens als iemand de app weer opent */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&sb&&!trainer())loadAll().then(render).catch(()=>{})});
 
