@@ -33,7 +33,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset
 header{background:var(--pitch);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 0;position:relative}
 header::after{content:"";display:block;height:10px;background:repeating-linear-gradient(90deg,#111 0 22px,#fff 22px 44px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.crest{width:48px;height:56px;flex:none}.crest svg{width:100%;height:100%;display:block}
+.crest{width:56px;height:56px;flex:none}.crest img{width:100%;height:100%;display:block;object-fit:contain}
 .top h1{font-size:34px}
 .top p{margin:0;color:#bdbdbd;font-size:14px}
 .mode{margin-inline-start:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:99px;padding:8px 14px;min-height:44px;font-weight:600}
@@ -48,7 +48,7 @@ nav button[aria-current=page]{color:#fff;border-color:#fff}
 <header>
   <div class="wrap">
     <div class="top">
-      <div class="crest" aria-hidden="true"><svg viewBox="0 0 48 56"><defs><clipPath id="sh"><path d="M24 2 L45 9 V27 C45 40 36 49 24 54 C12 49 3 40 3 27 V9 Z"/></clipPath></defs><g clip-path="url(#sh)"><rect width="48" height="56" fill="#fff"/><rect x="8" width="8" height="56" fill="#111"/><rect x="24" width="8" height="56" fill="#111"/><rect x="40" width="8" height="56" fill="#111"/><rect y="0" width="48" height="17" fill="#111"/></g><path d="M24 2 L45 9 V27 C45 40 36 49 24 54 C12 49 3 40 3 27 V9 Z" fill="none" stroke="#fff" stroke-width="2.5"/><text x="24" y="14" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="10" fill="#fff">1932</text></svg></div>
+      <div class="crest"><img src="logo.png" alt="Logo De Tukkers"></div>
       <div><h1 id="tname">Jouw team</h1><p id="season">Seizoen 2026/27</p></div>
       <button class="mode" id="mode" aria-pressed="false"><i></i><span id="modeTxt">Trainer</span></button>
     </div>
@@ -327,7 +327,7 @@ function vManage(){
   <h2 class="sec">Spelers</h2><div class="card">${ps.length?`<table><thead><tr><th>Nr</th><th>Naam</th><th>Positie</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nr)}</td><td>${esc(p.name)}</td><td>${POS[p.pos]}</td><td style="text-align:end"><button class="btn ghost" data-del="${p.id}" style="padding:6px 12px">Verwijder</button></td></tr>`).join('')}</tbody></table>`:'<p class="note" style="margin-top:0">Nog geen spelers.</p>'}
   <div class="row"><label class="fld" style="flex:0 1 80px">Nr<input id="pn" type="number" min="0" inputmode="numeric"></label><label class="fld">Naam<input id="pname"></label><label class="fld">Positie<select id="pp">${POS.map((n,i)=>`<option value="${i}"${i==2?' selected':''}>${n}</option>`).join('')}</select></label></div><div class="row"><button class="btn" id="addP">Speler toevoegen</button></div></div>
   <h2 class="sec">Wedstrijd toevoegen</h2><div class="card"><div class="row" style="margin:0"><label class="fld">Datum<input id="nd" type="date"></label><label class="fld">Tegenstander<input id="no"></label><label class="fld">Thuis/uit<select id="nh"><option value="1">Thuis</option><option value="0">Uit</option></select></label></div><div class="row"><button class="btn" id="addM">Toevoegen</button></div></div>
-  <h2 class="sec">Programma in één keer plakken</h2><div class="card"><p class="note" style="margin-top:0">Eén wedstrijd per regel: datum; tegenstander; thuis of uit. Bijvoorbeeld: <b>17-01-2027; VV Blauw-Wit; thuis</b>. Neem het programma over van voetbal.nl.</p><textarea id="imp" aria-label="Programma plakken"></textarea><div class="row"><button class="btn" id="doImp">Importeren</button></div></div>
+  <h2 class="sec">Programma in één keer plakken</h2><div class="card"><p class="note" style="margin-top:0">Eén wedstrijd per regel: datum; tegenstander; thuis of uit. Bijvoorbeeld: <b>17-01-2027; VV Blauw-Wit; thuis</b>. Voor een gespeelde wedstrijd zet je de uitslag erachter zoals op voetbal.nl (thuisploeg eerst): <b>13-12-2026; Stevo 6; uit; 1-3</b>.</p><textarea id="imp" aria-label="Programma plakken"></textarea><div class="row"><button class="btn" id="doImp">Importeren</button></div></div>
   <h2 class="sec">Account</h2><div class="card"><div class="row" style="margin:0"><button class="btn ghost" id="copy">Back-up kopiëren</button><button class="btn ghost" id="logout">Uitloggen</button></div></div>`;
 }
 
@@ -378,7 +378,7 @@ $('app').addEventListener('click',e=>{
   if(t.id=='addM'){const date=$('nd').value,opp=$('no').value.trim();if(!date||!opp)return toast('Vul datum en tegenstander in');
     return run(async()=>{const r=chk(await sb.from('matches').insert({date,opp,home:$('nh').value=='1'}).select());r.forEach(m=>S.matches.push({...m,stats:{}}));go('match:'+r[0].id)},'Wedstrijd toegevoegd')}
   if(t.id=='doImp'){const rows=[];let bad=0;
-    $('imp').value.split('\n').forEach(l=>{if(!l.trim())return;const[a,b,c]=l.split(/[;\t]/);const d=parseDate(a||'');if(!d||!b||!b.trim()){bad++;return}rows.push({date:d,opp:b.trim(),home:!/^\s*u/i.test(c||'thuis')})});
+    $('imp').value.split('\n').forEach(l=>{if(!l.trim())return;const[a,b,c,sc]=l.split(/[;\t]/);const d=parseDate(a||'');if(!d||!b||!b.trim()){bad++;return}const home=!/^\s*u/i.test(c||'thuis'),row={date:d,opp:b.trim(),home};const s=(sc||'').match(/(\d+)\s*[-–:]\s*(\d+)/);if(s){row.gf=+(home?s[1]:s[2]);row.ga=+(home?s[2]:s[1])}rows.push(row)});
     if(!rows.length)return toast('Geen geldige regels gevonden');
     return run(async()=>{const r=chk(await sb.from('matches').insert(rows).select());r.forEach(m=>S.matches.push({...m,stats:{}}));render()},`${rows.length} wedstrijden toegevoegd${bad?`, ${bad} regels overgeslagen`:''}`)}
   if(t.id=='copy')return navigator.clipboard.writeText(JSON.stringify(S,null,1)).then(()=>toast('Back-up gekopieerd'),()=>toast('Kopiëren lukte niet'));
