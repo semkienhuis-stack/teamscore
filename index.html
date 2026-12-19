@@ -162,6 +162,17 @@ dialog .fld{margin-top:10px}
 .pk.act b{color:var(--mute)}
 #pick{max-height:80vh}#pickL{max-height:58vh;overflow:auto}
 </style>
+<input type="file" id="photoIn" accept="image/*" hidden>
+<style>
+.pw{display:flex;align-items:center;gap:10px}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:var(--card);border:1px solid var(--line)}
+.av.ini{display:inline-grid;place-items:center;font:700 14px Barlow,sans-serif;color:var(--mute)}
+.ph{position:relative;width:112px;height:112px;flex:none}
+.av.xl{width:112px;height:112px;font-size:36px;border-width:2px}
+.ph .big{position:absolute;right:-10px;bottom:-6px;width:auto;height:auto;padding:4px 8px;border-radius:10px;font-size:22px;border:3px solid var(--bg)}
+.slot .dot img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.slot .dot .nb{position:absolute;left:-6px;bottom:-4px;font:800 11px Barlow,sans-serif;font-style:normal;background:#111;color:#fff;border-radius:6px;padding:0 4px;border:1px solid #fff}
+</style>
 <dialog id="pick"><h2 id="pickT">Kies speler</h2><div id="pickL"></div><div class="row"><button class="btn ghost" id="pickX" type="button">Annuleren</button></div></dialog>
 <dialog id="login">
   <form id="loginForm" method="dialog">
@@ -274,7 +285,7 @@ function vMatch(id){
   <div class="score"><span class="t">${L[0]}</span><span class="n">${sc}</span><span class="t">${L[1]}</span></div>
   <p class="note">${esc(f.long)} · ${m.home?'Thuiswedstrijd':'Uitwedstrijd'}</p>
   ${(()=>{const sl=cleanLineup(m);if(!sl.some(Boolean))return'';const on=new Set(sl),bn=cleanBench(m,sl),sub=[...bn,...Object.keys(m.stats).filter(pid=>!on.has(pid)&&P(pid)&&!bn.includes(pid))];return`<h2 class="sec">Opstelling <small class="fm">${esc(m.formation||'4-4-2')}</small></h2>${pitchHTML(m.formation,sl,m,false)}${sub.length?`<h3 class="sub">Bank</h3><div class="bench">${sub.map(pid=>{const p=P(pid),st=m.stats[pid];return`<button class="bc" data-p="${pid}"><b>${esc(p.nr)}</b> ${esc(shortName(p))} ${st?(st.r!=null?rt(st.r):'<small>ingevallen</small>'):'<small>niet ingevallen</small>'}</button>`}).join('')}</div>`:''}`})()}
-  ${ps.length?`<h2 class="sec">Spelers</h2>${ps.map(({p,s})=>`<button class="p" data-p="${p.id}"><span class="nr">${esc(p.nr)}</span><span>${esc(p.name)}${m.motm==p.id?'<span class="pill">MOTM</span>':''}<small>${POS[p.pos]} · ${s.min||0}'${s.g?' · '+s.g+' goal'+(s.g>1?'s':''):''}${s.a?' · '+s.a+' assist'+(s.a>1?'s':''):''} ${s.yc?'<span class="yc"></span>':''}${s.rc?' <span class="rc"></span>':''}</small></span>${rt(s.r)}</button>`).join('')}`:`<p class="note">${played(m)?'Nog geen spelersstatistieken.':'Deze wedstrijd is nog niet gespeeld.'}</p>`}`;
+  ${ps.length?`<h2 class="sec">Spelers</h2>${ps.map(({p,s})=>`<button class="p" data-p="${p.id}"><span class="nr">${esc(p.nr)}</span><span class="pw">${avatar(p)}<span>${esc(p.name)}${m.motm==p.id?'<span class="pill">MOTM</span>':''}<small>${POS[p.pos]} · ${s.min||0}'${s.g?' · '+s.g+' goal'+(s.g>1?'s':''):''}${s.a?' · '+s.a+' assist'+(s.a>1?'s':''):''} ${s.yc?'<span class="yc"></span>':''}${s.rc?' <span class="rc"></span>':''}</small></span></span>${rt(s.r)}</button>`).join('')}`:`<p class="note">${played(m)?'Nog geen spelersstatistieken.':'Deze wedstrijd is nog niet gespeeld.'}</p>`}`;
 }
 
 function vMatchEdit(m,L){
@@ -316,14 +327,14 @@ async function saveMatch(id){
 function vPlayers(){
   if(!S.players.length)return`<p class="note">Er staan nog geen spelers in. ${trainer()?'Voeg ze toe bij Beheer.':'De trainer kan ze toevoegen.'}</p>`;
   const ps=S.players.map(p=>({p,s:pStats(p.id)}));
-  return POS.map((n,i)=>{const g=ps.filter(x=>x.p.pos==i).sort((a,b)=>(b.s.avg??0)-(a.s.avg??0));return g.length?`<h2 class="sec">${n}s</h2>${g.map(({p,s})=>`<button class="p" data-p="${p.id}"><span class="nr">${esc(p.nr)}</span><span>${esc(p.name)}<small>${s.apps} wedstr. · ${s.g} goals · ${s.a} assists</small></span>${rt(s.avg)}</button>`).join('')}`:''}).join('');
+  return POS.map((n,i)=>{const g=ps.filter(x=>x.p.pos==i).sort((a,b)=>(b.s.avg??0)-(a.s.avg??0));return g.length?`<h2 class="sec">${n}s</h2>${g.map(({p,s})=>`<button class="p" data-p="${p.id}"><span class="nr">${esc(p.nr)}</span><span class="pw">${avatar(p)}<span>${esc(p.name)}<small>${s.apps} wedstr. · ${s.g} goals · ${s.a} assists</small></span></span>${rt(s.avg)}</button>`).join('')}`:''}).join('');
 }
 
 function vPlayer(id){
   const p=P(id);if(!p)return vPlayers();const s=pStats(id);
   const last=s.rs.slice(-5);
   return`<button class="back" data-v="players">← Spelers</button>
-  <div class="hero"><div class="big" style="background:${col(s.avg)}">${s.avg==null?'–':s.avg.toFixed(2)}</div><div><h2>${esc(p.name)}</h2><p>#${esc(p.nr)} · ${POS[p.pos]} · gemiddeld cijfer dit seizoen</p></div></div>
+  <div class="hero"><div class="ph">${avatar(p,'xl')}<span class="big" style="background:${col(s.avg)}">${s.avg==null?'–':s.avg.toFixed(2)}</span></div><div><h2>${esc(p.name)}</h2><p>#${esc(p.nr)} · ${POS[p.pos]} · gemiddeld cijfer dit seizoen</p>${trainer()?`<div class="row" style="margin-top:8px"><button class="btn" data-photo="${p.id}">${p.photo?'Foto wijzigen':'Foto toevoegen'}</button>${p.photo?`<button class="btn ghost" data-unphoto="${p.id}">Foto verwijderen</button>`:''}</div>`:''}</div></div>
   <div class="stats"><div class="st"><b>${s.apps}</b><span>Wedstrijden</span></div><div class="st"><b>${s.min}'</b><span>Speelminuten</span></div><div class="st"><b>${s.g}</b><span>Goals</span></div><div class="st"><b>${s.a}</b><span>Assists</span></div>${s.cs!=null?`<div class="st"><b>${s.cs}</b><span>Clean sheets</span></div>`:''}<div class="st"><b>${s.motm}</b><span>Man of the match</span></div><div class="st"><b>${s.yc}/${s.rc}</b><span>Geel / rood</span></div></div>
   <div class="card"><h3 style="font-size:20px">Cijfers per wedstrijd</h3><svg class="ch" id="chart" role="img" aria-label="Grafiek van cijfers per wedstrijd"></svg></div>
   ${last.length?`<h2 class="sec">Vorm (laatste 5)</h2><div class="form">${last.map(m=>rt(m.stats[id].r)).join('')}</div>`:''}
@@ -361,7 +372,7 @@ function vRanks(){
 function vManage(){
   const ps=[...S.players].sort((a,b)=>a.pos-b.pos||a.nr-b.nr);
   return`<h2 class="sec">Team</h2><div class="card"><div class="row" style="margin:0"><label class="fld">Teamnaam<input id="tn" value="${esc(S.team)}"></label><label class="fld">Seizoen<input id="ts" value="${esc(S.season)}"></label></div><div class="row"><button class="btn" id="saveT">Opslaan</button></div></div>
-  <h2 class="sec">Spelers</h2><div class="card">${ps.length?`<table><thead><tr><th>Nr</th><th>Naam</th><th>Positie</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nr)}</td><td>${esc(p.name)}</td><td>${POS[p.pos]}</td><td style="text-align:end"><button class="btn ghost" data-del="${p.id}" style="padding:6px 12px">Verwijder</button></td></tr>`).join('')}</tbody></table>`:'<p class="note" style="margin-top:0">Nog geen spelers.</p>'}
+  <h2 class="sec">Spelers</h2><div class="card">${ps.length?`<table><thead><tr><th>Nr</th><th>Naam</th><th>Positie</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.nr)}</td><td><span class="pw">${avatar(p)}<span>${esc(p.name)}</span></span></td><td>${POS[p.pos]}</td><td style="text-align:end;white-space:nowrap"><button class="btn ghost" data-photo="${p.id}" style="padding:6px 12px">Foto</button> <button class="btn ghost" data-del="${p.id}" style="padding:6px 12px">Verwijder</button></td></tr>`).join('')}</tbody></table>`:'<p class="note" style="margin-top:0">Nog geen spelers.</p>'}
   <div class="row"><label class="fld" style="flex:0 1 80px">Nr<input id="pn" type="number" min="0" inputmode="numeric"></label><label class="fld">Naam<input id="pname"></label><label class="fld">Positie<select id="pp">${POS.map((n,i)=>`<option value="${i}"${i==2?' selected':''}>${n}</option>`).join('')}</select></label></div><div class="row"><button class="btn" id="addP">Speler toevoegen</button></div></div>
   <h2 class="sec">Wedstrijd toevoegen</h2><div class="card"><div class="row" style="margin:0"><label class="fld">Datum<input id="nd" type="date"></label><label class="fld">Tegenstander<input id="no"></label><label class="fld">Thuis/uit<select id="nh"><option value="1">Thuis</option><option value="0">Uit</option></select></label></div><div class="row"><button class="btn" id="addM">Toevoegen</button></div></div>
   <h2 class="sec">Programma in één keer plakken</h2><div class="card"><p class="note" style="margin-top:0">Eén wedstrijd per regel: datum; tegenstander; thuis of uit. Bijvoorbeeld: <b>17-01-2027; VV Blauw-Wit; thuis</b>. Voor een gespeelde wedstrijd zet je de uitslag erachter zoals op voetbal.nl (thuisploeg eerst): <b>13-12-2026; Stevo 6; uit; 1-3</b>.</p><textarea id="imp" aria-label="Programma plakken"></textarea><div class="row"><button class="btn" id="doImp">Importeren</button></div></div>
@@ -371,19 +382,40 @@ function vManage(){
 function parseDate(t){t=t.trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(m){const y=m[3].length==2?'20'+m[3]:m[3];return`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}return null}
 
 /* ---------- opstelling ---------- */
-const FORMS=['4-4-2','4-3-3','4-2-3-1','3-5-2','3-4-3','5-3-2','4-1-4-1'];
+const FDEF={
+  '4-3-3 (met een 10)':{lines:[4,2,1,3],mid:[['CM','CM'],['CAM']]},
+  '4-3-3 (met een 6)':{lines:[4,1,2,3],mid:[['CVM'],['CM','CM']]},
+  '4-4-2 (ruit)':{lines:[4,1,2,1,2],mid:[['CVM'],['LM','RM'],['CAM']]},
+  '4-4-1-1':{lines:[4,4,1,1],mid:[['LM','CM','CM','RM'],['CAM']]},
+  '4-2-3-1':{lines:[4,2,3,1],mid:[['CVM','CVM'],['LM','CAM','RM']]},
+  '4-1-4-1':{lines:[4,1,4,1],mid:[['CVM'],['LM','CM','CM','RM']]},
+  '4-2-2-2':{lines:[4,2,2,2],mid:[['CVM','CVM'],['CAM','CAM']]},
+  '4-3-1-2':{lines:[4,3,1,2],mid:[['CM','CM','CM'],['CAM']]},
+  '4-1-3-2':{lines:[4,1,3,2],mid:[['CVM'],['LM','CM','RM']]},
+  '4-3-2-1 (kerstboom)':{lines:[4,3,2,1],mid:[['CM','CM','CM'],['CAM','CAM']]},
+  '3-4-1-2':{lines:[3,4,1,2],mid:[['LM','CM','CM','RM'],['CAM']]},
+  '3-4-2-1':{lines:[3,4,2,1],mid:[['LM','CM','CM','RM'],['CAM','CAM']]},
+  '3-1-4-2':{lines:[3,1,4,2],mid:[['CVM'],['LM','CM','CM','RM']]},
+  '3-4-3 (ruit)':{lines:[3,1,2,1,3],mid:[['CVM'],['LM','RM'],['CAM']]},
+  '5-2-1-2':{lines:[5,2,1,2],mid:[['CM','CM'],['CAM']]},
+  '5-3-2':{lines:[5,3,2],mid:[['CM','CVM','CM']]}
+};
+const FORMS=['4-4-2','4-4-2 (ruit)','4-4-1-1','4-3-3','4-3-3 (met een 10)','4-3-3 (met een 6)','4-2-3-1','4-1-4-1','4-2-2-2','4-3-1-2','4-1-3-2','4-3-2-1 (kerstboom)','4-5-1','4-2-4','3-5-2','3-4-3','3-4-3 (ruit)','3-4-1-2','3-4-2-1','3-1-4-2','3-5-1-1','5-3-2','5-4-1','5-2-1-2','5-2-3'];
 const GROUP=['Keeper','Verdediger','Middenvelder','Aanvaller'];
+const validF=s=>/^[1-6](-[1-6]){1,4}$/.test(s)&&s.split('-').reduce((t,x)=>t+ +x,0)==10;
+const okF=f=>FORMS.includes(f)||validF(f||'');
 function slotsFor(f){
-  const lines=(FORMS.includes(f)?f:'4-4-2').split('-').map(Number),n=lines.length,out=[{g:0,l:'K',x:50,y:89}];
+  const key=okF(f)?f:'4-4-2',def=FDEF[key],lines=def?def.lines:key.split('-').map(Number),n=lines.length,out=[{g:0,l:'K',x:50,y:89}];
   const mids=lines.map((c,i)=>i).filter(i=>i>0&&i<n-1);
   lines.forEach((c,li)=>{
     const g=li==0?1:li==n-1?3:2,y=74-li*(56/(n-1)),w=c==1?0:Math.min(76,(c-1)*26);
     for(let i=0;i<c;i++){
       const x=c==1?50:50-w/2+i*w/(c-1),side=c==1?'C':i==0?'L':i==c-1?'R':'C';let l;
       if(g==1)l=c==5&&side!='C'?side+'WB':c>=4&&side!='C'?side+'B':'CV';
-      else if(g==3)l=c==3&&side!='C'?side+'W':'SP';
+      else if(g==3)l=c>=3&&side!='C'?side+'W':'SP';
+      else if(def&&def.mid)l=def.mid[mids.indexOf(li)][i];
       else{const multi=mids.length>1,first=li==mids[0],last=li==mids[mids.length-1];
-        if(multi&&first&&c<=2)l='CVM';else if(c>=4||(multi&&last&&c==3))l=side!='C'?side+'M':(c==3?'CAM':'CM');else l='CM'}
+        if(multi&&first&&c<=2)l='CVM';else if(multi&&!first&&(c==1||(c==2&&last)))l='CAM';else if(c>=4||(multi&&last&&c==3))l=side!='C'?side+'M':(c==3?'CAM':'CM');else l='CM'}
       out.push({g,l,x,y})}
   });
   return out;
@@ -395,6 +427,25 @@ function shortName(p){
   for(let k=1;k<=sur.length;k++){const t=sur.slice(0,k).toLowerCase();if(!same.some(q=>q.name.trim().split(/\s+/).slice(1).join(' ').toLowerCase().startsWith(t)))return f+' '+sur.slice(0,k)+'.'}
   return p.name;
 }
+function photoUrl(p){if(!p.photo||!sb)return null;const[path,q]=String(p.photo).split('?');const u=sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;return/^https:\/\//.test(u)?u+(q?'?'+q:''):null}
+function initials(p){const w=p.name.trim().split(/\s+/);return((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()}
+function avatar(p,cls){const u=photoUrl(p);return u?`<img class="av ${cls||''}" src="${esc(u)}" alt="" loading="lazy">`:`<span class="av ini ${cls||''}" aria-hidden="true">${esc(initials(p))}</span>`}
+async function squareJpeg(file,size){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Deze foto kan niet worden geopend'));i.src=url});
+    const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=size;
+    c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,size,size);
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Verkleinen mislukt')),'image/jpeg',.85))}
+  finally{URL.revokeObjectURL(url)}
+}
+async function uploadPhoto(pid,file){
+  const blob=await squareJpeg(file,400),path=pid+'.jpg';
+  const up=await sb.storage.from('fotos').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});if(up.error)throw up.error;
+  const photo=path+'?v='+Date.now();chk(await sb.from('players').update({photo}).eq('id',pid));P(pid).photo=photo;
+}
+async function removePhoto(pid){
+  await sb.storage.from('fotos').remove([pid+'.jpg']);chk(await sb.from('players').update({photo:null}).eq('id',pid));P(pid).photo=null;
+}
 function cleanLineup(m){const sl=slotsFor(m.formation);const lu=Array.isArray(m.lineup)?m.lineup:[];return sl.map((s,i)=>lu[i]&&P(lu[i])?lu[i]:null)}
 function pitchHTML(formation,slots,m,edit){
   const sl=slotsFor(formation);let fit=0,filled=0;
@@ -402,7 +453,7 @@ function pitchHTML(formation,slots,m,edit){
     if(!p)return`<button class="slot empty" style="left:${s.x}%;top:${s.y}%" data-slot="${i}" ${edit?'':'disabled'} aria-label="${s.l} leeg"><span class="dot">+</span><span class="nm">${s.l}</span></button>`;
     filled++;const ok=p.pos==s.g;if(ok)fit++;
     const st=m&&m.stats[p.id],r=st&&st.r!=null?st.r:null;
-    return`<button class="slot ${ok?'fit':'off'}${LUsel==p.id&&edit?' sel':''}" style="left:${s.x}%;top:${s.y}%" ${edit?`data-slot="${i}" data-drag="${p.id}"`:`data-p="${p.id}"`} aria-label="${esc(s.l)}: ${esc(p.name)}${ok?'':', andere positie'}"><span class="dot">${esc(p.nr)}${!edit&&r!=null?`<i class="rb" style="background:${col(r)}">${r.toFixed(1)}</i>`:''}${m&&m.motm==p.id?'<i class="star">★</i>':''}</span><span class="nm">${esc(shortName(p))}</span><span class="lb">${s.l}</span></button>`}).join('');
+    return`<button class="slot ${ok?'fit':'off'}${LUsel==p.id&&edit?' sel':''}" style="left:${s.x}%;top:${s.y}%" ${edit?`data-slot="${i}" data-drag="${p.id}"`:`data-p="${p.id}"`} aria-label="${esc(s.l)}: ${esc(p.name)}${ok?'':', andere positie'}"><span class="dot">${photoUrl(p)?`<img src="${esc(photoUrl(p))}" alt=""><i class="nb">${esc(p.nr)}</i>`:esc(p.nr)}${!edit&&r!=null?`<i class="rb" style="background:${col(r)}">${r.toFixed(1)}</i>`:''}${m&&m.motm==p.id?'<i class="star">★</i>':''}</span><span class="nm">${esc(shortName(p))}</span><span class="lb">${s.l}</span></button>`}).join('');
   return`<div class="pitch" id="pitch"><div class="pl"><i class="half"></i><i class="circ"></i><i class="box b1"></i><i class="box b2"></i></div>${html}</div>
   <p class="note lgd"><span class="ring fitc"></span> eigen positie <span class="ring offc"></span> andere positie${filled?` · <b>${fit} van ${filled}</b> op eigen positie`:''}</p>`;
 }
@@ -410,8 +461,10 @@ let LU=null,LUsel=null;
 function cleanBench(m,slots){const on=new Set(slots);return(Array.isArray(m.bench)?m.bench:[]).filter((p,i,a)=>p&&P(p)&&!on.has(p)&&a.indexOf(p)==i)}
 function luEditor(m){
   const slots=cleanLineup(m);
-  LU={formation:FORMS.includes(m.formation)?m.formation:'4-4-2',slots,bench:cleanBench(m,slots)};LUsel=null;
-  return`<h2 class="sec">Opstelling</h2><div class="row" style="margin:0 0 10px"><label class="fld" style="flex:0 1 180px">Formatie<select id="form">${FORMS.map(f=>`<option${f==LU.formation?' selected':''}>${f}</option>`).join('')}</select></label><button class="btn ghost" id="luClear" type="button">Alles leegmaken</button></div>
+  LU={formation:okF(m.formation)?m.formation:'4-4-2',slots,bench:cleanBench(m,slots)};LUsel=null;
+  const opts=[...FORMS,...(FORMS.includes(LU.formation)?[]:[LU.formation])];
+  return`<h2 class="sec">Opstelling</h2><div class="row" style="margin:0 0 10px"><label class="fld" style="flex:0 1 220px">Formatie<select id="form">${opts.map(f=>`<option${f==LU.formation?' selected':''}>${esc(f)}</option>`).join('')}<option value="custom">Zelf invoeren…</option></select></label><button class="btn ghost" id="luClear" type="button">Alles leegmaken</button></div>
+  <div class="row" id="formCustom" hidden style="margin:0 0 10px"><label class="fld" style="flex:0 1 220px">Eigen formatie (samen 10 veldspelers)<input id="formC" placeholder="bijvoorbeeld 4-2-2-2" inputmode="numeric"></label><button class="btn" id="formOk" type="button">Toepassen</button></div>
   <p class="note">Sleep spelers naar het veld of de bank. Of tik op een speler en daarna op een plek of op "hierheen". Tik op een lege plek in het veld om een speler te kiezen.</p>
   <div id="lu"></div>`;
 }
@@ -486,7 +539,11 @@ $('app').addEventListener('click',e=>{
   if(dragged){dragged=false;return}
   if(t.dataset.bp){LUsel=LUsel==t.dataset.bp?null:t.dataset.bp;return drawLU()}
   if(t.dataset.slot!=null&&LU){const i=+t.dataset.slot;if(LUsel)return placeTo(LUsel,i);return openPick(i)}
+  if(t.dataset.photo){photoFor=t.dataset.photo;$('photoIn').value='';return $('photoIn').click()}
+  if(t.dataset.unphoto){const pid=t.dataset.unphoto;if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Zeker weten?';return}return run(async()=>{await removePhoto(pid);render()},'Foto verwijderd')}
   if(t.dataset.zt&&LU&&LUsel)return placeTo(LUsel,t.dataset.zt);
+  if(t.id=='formOk'&&LU){const v=$('formC').value.trim().replace(/[^\d]+/g,'-').replace(/^-|-$/g,'');if(!validF(v))return toast('Gebruik 2 tot 5 cijfers die samen 10 zijn, zoals 4-2-2-2');
+    const sel=$('form');if(![...sel.options].some(o=>o.value==v)){const o=document.createElement('option');o.textContent=v;sel.insertBefore(o,sel.lastElementChild)}sel.value=v;$('formCustom').hidden=true;return reflow(v)}
   if(t.id=='luClear'){LU.slots=LU.slots.map(()=>null);LU.bench=[];LUsel=null;return drawLU()}
   const id=t.dataset.id;
   if(t.id=='saveM')return run(async()=>{await saveMatch(id);go('match:'+id)},'Wedstrijd opgeslagen');
@@ -508,9 +565,11 @@ $('app').addEventListener('click',e=>{
   if(t.id=='logout')return run(async()=>{await sb.auth.signOut();isTrainer=false;editMode=false;go('matches')},'Uitgelogd');
 });
 
-$('app').addEventListener('change',e=>{if(e.target.id=='form'&&LU)reflow(e.target.value)});
+$('app').addEventListener('change',e=>{if(e.target.id!='form'||!LU)return;const c=e.target.value=='custom';$('formCustom').hidden=!c;if(c){$('formC').focus();return}reflow(e.target.value)});
 $('pickL').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const i=+$('pick').dataset.slot,k=b.dataset.pk;$('pick').close();if(k=='bank'||k=='rest')placeTo(LU.slots[i],k);else placeTo(k,i)});
 $('pickX').addEventListener('click',()=>$('pick').close());
+let photoFor=null;
+$('photoIn').addEventListener('change',e=>{const f=e.target.files[0],pid=photoFor;if(!f||!pid)return;toast('Foto uploaden…');run(async()=>{await uploadPhoto(pid,f);render()},'Foto opgeslagen')});
 /* slepen (muis en vinger) */
 let drag=null,dragged=false;
 $('app').addEventListener('pointerdown',e=>{const t=e.target.closest('[data-drag]');if(!t||!LU)return;drag={pid:t.dataset.drag,x:e.clientX,y:e.clientY,el:t,g:null}});
