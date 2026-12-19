@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Teamscore</title>
 <meta name="claude:search" content="Een teamapp voor een amateurvoetbalteam in de stijl van Sofascore. De trainer voert per wedstrijd uitslag, goals, assists, kaarten, speelminuten en een cijfer per speler in. Spelers zien hun seizoensgemiddelde, een grafiek van hun cijfers en ranglijsten van topscorers en beste spelers.">
-<meta name="theme-color" content="#0b5d3b">
+<meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Teamscore">
+<meta name="apple-mobile-web-app-title" content="Tukkers 5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1411);--card:light-dark(#f3f6f4,#15201b);--line:light-dark(#dde5e0,#24332c);--ink:light-dark(#0f1a15,#eef4f0);--mute:light-dark(#5b6b63,#94a69c);--pitch:#0b5d3b;--pitch2:#0f7a4d;--acc:#ffd400}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--card:light-dark(#f4f4f4,#161616);--line:light-dark(#e2e2e2,#2a2a2a);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#666666,#9a9a9a);--pitch:#111111;--btn:light-dark(#111111,#f2f2f2);--btnInk:light-dark(#ffffff,#111111);--acc:#ffffff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}header :focus-visible{outline-color:#fff}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -30,24 +30,25 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset
 <body>
 
 <style>
-header{background:var(--pitch);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 0}
+header{background:var(--pitch);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 0;position:relative}
+header::after{content:"";display:block;height:10px;background:repeating-linear-gradient(90deg,#111 0 22px,#fff 22px 44px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.crest{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--pitch);display:grid;place-items:center;font:800 20px "Barlow Condensed",sans-serif;flex:none}
+.crest{width:48px;height:56px;flex:none}.crest svg{width:100%;height:100%;display:block}
 .top h1{font-size:34px}
-.top p{margin:0;color:#cfe8da;font-size:14px}
+.top p{margin:0;color:#bdbdbd;font-size:14px}
 .mode{margin-inline-start:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:99px;padding:8px 14px;min-height:44px;font-weight:600}
 .mode i{width:34px;height:20px;border-radius:99px;background:rgba(255,255,255,.3);position:relative;transition:.2s}
 .mode i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
-.mode[aria-pressed=true] i{background:var(--acc)}.mode[aria-pressed=true] i::after{left:16px;background:var(--pitch)}
+.mode[aria-pressed=true] i{background:#fff}.mode[aria-pressed=true] i::after{left:16px;background:#111}
 nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
-nav button{background:none;border:0;color:#cfe8da;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent;flex:none}
-nav button[aria-current=page]{color:#fff;border-color:var(--acc)}
+nav button{background:none;border:0;color:#bdbdbd;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent;flex:none}
+nav button[aria-current=page]{color:#fff;border-color:#fff}
 .demo{font-size:13px;color:var(--mute);margin:12px 0 0}
 </style>
 <header>
   <div class="wrap">
     <div class="top">
-      <div class="crest" id="crest">VV</div>
+      <div class="crest" aria-hidden="true"><svg viewBox="0 0 48 56"><defs><clipPath id="sh"><path d="M24 2 L45 9 V27 C45 40 36 49 24 54 C12 49 3 40 3 27 V9 Z"/></clipPath></defs><g clip-path="url(#sh)"><rect width="48" height="56" fill="#fff"/><rect x="8" width="8" height="56" fill="#111"/><rect x="24" width="8" height="56" fill="#111"/><rect x="40" width="8" height="56" fill="#111"/><rect y="0" width="48" height="17" fill="#111"/></g><path d="M24 2 L45 9 V27 C45 40 36 49 24 54 C12 49 3 40 3 27 V9 Z" fill="none" stroke="#fff" stroke-width="2.5"/><text x="24" y="14" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="10" fill="#fff">1932</text></svg></div>
       <div><h1 id="tname">Jouw team</h1><p id="season">Seizoen 2026/27</p></div>
       <button class="mode" id="mode" aria-pressed="false"><i></i><span id="modeTxt">Trainer</span></button>
     </div>
@@ -75,7 +76,7 @@ main{padding:18px 0 60px}
 .p{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;min-height:56px}
 .nr{font:700 18px "Barlow Condensed",sans-serif;color:var(--mute);text-align:center}
 .p small{display:block;color:var(--mute);font-size:13px}
-.back{background:none;border:0;color:var(--pitch2);font-weight:700;padding:8px 0;min-height:44px}
+.back{background:none;border:0;color:var(--ink);font-weight:700;padding:8px 0;min-height:44px}
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-bottom:16px}
 .big{width:96px;height:96px;border-radius:18px;display:grid;place-items:center;color:#fff;font:800 42px "Barlow Condensed",sans-serif}
 .hero h2{font-size:40px}.hero p{margin:4px 0 0;color:var(--mute)}
@@ -85,7 +86,7 @@ main{padding:18px 0 60px}
 .st span{font-size:13px;color:var(--mute)}
 svg.ch{width:100%;height:200px;display:block}
 .form{display:flex;gap:6px;flex-wrap:wrap}
-.score{display:flex;align-items:center;justify-content:center;gap:18px;background:var(--pitch);color:#fff;border-radius:16px;padding:22px 14px;margin-bottom:16px;text-align:center}
+.score{display:flex;align-items:center;justify-content:center;gap:18px;background:#111 repeating-linear-gradient(90deg,transparent 0 40px,rgba(255,255,255,.06) 40px 80px);border:1px solid var(--line);color:#fff;border-radius:16px;padding:22px 14px;margin-bottom:16px;text-align:center}
 .score .t{flex:1;font-weight:700;font-size:18px}
 .score .n{font:800 48px "Barlow Condensed",sans-serif;white-space:nowrap}
 .score input{width:64px;text-align:center;font:800 36px "Barlow Condensed",sans-serif;border-radius:10px;border:0;padding:4px;color:#0f1a15}
@@ -93,9 +94,9 @@ table{width:100%;border-collapse:collapse}
 th{font-size:13px;color:var(--mute);font-weight:600;text-align:start;padding:6px 4px;border-bottom:1px solid var(--line)}
 td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 .ed input[type=number]{width:62px;padding:8px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.ed input[type=checkbox],.ed input[type=radio]{width:22px;height:22px;accent-color:var(--pitch2)}
+.ed input[type=checkbox],.ed input[type=radio]{width:22px;height:22px;accent-color:var(--btn)}
 .ed td{white-space:nowrap}.ed td:first-child{white-space:normal;font-weight:600}
-.btn{background:var(--pitch2);color:#fff;border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:700}
+.btn{background:var(--btn);color:var(--btnInk);border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:700}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn.red{background:#d93025}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -108,7 +109,7 @@ textarea{min-height:110px}
 .rk li:last-child{border:0}
 .rk li span:first-child{color:var(--mute);font-weight:700}
 .rk h3{font-size:20px;margin-bottom:4px}
-.pill{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--acc);color:#3a3000;margin-inline-start:6px}
+.pill{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--btn);color:var(--btnInk);margin-inline-start:6px}
 .yc,.rc{display:inline-block;width:10px;height:14px;border-radius:2px;background:#f5c400;vertical-align:-2px}.rc{background:#d93025}
 .note{color:var(--mute);font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:.25s;pointer-events:none}
@@ -163,7 +164,7 @@ async function loadAll(){
     sb.from('matches').select('*'),
     sb.from('stats').select('*')]);
   const set=chk(s)||{};
-  S.team=set.team||'Mijn team';S.season=set.season||'';
+  S.team=set.team||'RKSV De Tukkers 5';S.season=set.season||'';
   S.players=chk(p);
   S.matches=chk(m).map(x=>({...x,stats:{}}));
   const byId=Object.fromEntries(S.matches.map(x=>[x.id,x]));
@@ -207,7 +208,6 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 function header(){
   $('tname').textContent=S.team;$('season').textContent=S.season;
   document.title=S.team+' · Teamscore';
-  $('crest').textContent=S.team.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'TS';
   $('mode').setAttribute('aria-pressed',trainer());
   $('modeTxt').textContent=isTrainer?'Invullen':'Trainer';
   const base=view.split(':')[0];
